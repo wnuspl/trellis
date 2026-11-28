@@ -19,12 +19,12 @@ export class SelectionRenderProcess extends Process {
         }
         if (this.editorCtx.showScreenSize) {
             const graphics = new WorldGraphics();
-            graphics.addRectOutline({
-                dim: this.application.viewport.size,
-                color: "#ffffff"
+            graphics.addRect({
+                size: this.application.viewport.size,
+                stroke: { color: "#ffffff" }
             });
             graphics.position = this.application.camera.position;
-            this.application.add(graphics.graphics);
+            this.application.add(graphics.container());
             this.graphics.push(graphics);
         }
     }
@@ -35,17 +35,17 @@ export class SelectionRenderProcess extends Process {
         const graphics = new WorldGraphics();
         const colliderWorldShape = collider.shape.worldShape(transform);
         if (colliderWorldShape instanceof BoxCollider) {
-            graphics.addRectOutline({
-                dim: colliderWorldShape.dim,
-                color: "#00ff00"
+            graphics.addRect({
+                size: colliderWorldShape.dim,
+                stroke: { color: "#00ff00" }
             });
         } else if (colliderWorldShape instanceof CircleCollider) {
-            graphics.addCircleOutline({
+            graphics.addCircle({
                 radius: colliderWorldShape.radius,
-                color: "#ff0000"
+                stroke: { color: "#ff0000" }
             });
         }
-        this.application.add(graphics.graphics);
+        this.application.add(graphics.container());
         graphics.position = transform.worldPosition;
         graphics.rotation = colliderWorldShape instanceof BoxCollider
             ? colliderWorldShape.rotation

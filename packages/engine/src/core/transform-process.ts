@@ -43,7 +43,7 @@ export class TransformProcess extends Process {
         while (!queue.isEmpty()) {
             const current = queue.dequeue()!;
             const children = ctx.scene.getChildren(current);
-            if (current.transform.modified) {
+            if (current.transform.modified || ctx.changes.createdGameObjects.has(current)) {
                 const parent = ctx.scene.getParent(current);
                 TransformProcess.applyParentTransform(current.transform, parent?.transform)
                 this.recurseTransform(current.transform, children, ctx);
