@@ -46,10 +46,10 @@ export class SelectionRenderProcess extends Process {
             });
         }
         this.application.add(graphics.graphics);
-        graphics.position = transform.position;
+        graphics.position = transform.worldPosition;
         graphics.rotation = colliderWorldShape instanceof BoxCollider
             ? colliderWorldShape.rotation
-            : transform.rotation;
+            : transform.worldRotation;
         return graphics;
     }
     destroyGraphics() {

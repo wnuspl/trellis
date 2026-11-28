@@ -4,6 +4,7 @@ import {Camera} from "./camera.js";
 import {Vector2} from "../utils/index.js";
 import type {Viewport} from "./viewport.js";
 import {DefaultViewport} from "../instance/instance-config.js";
+import {WorldObject} from "./world-object.js";
 
 export class PixiApplication {
     #app: Application<Renderer> | null;
@@ -67,13 +68,17 @@ export class PixiApplication {
         this.#app.ticker.add((time) => callback(time.deltaTime));
     }
 
-    add(object: WorldSprite | Container) {
+    add(object: WorldObject | Container) {
         if (!this.#app || this.#isInitializing) {
             console.error("Pixi app is not initialized.");
             return;
         }
-        if (object instanceof WorldSprite) object = object.sprite;
-        this.#world.addChild(object);
+        if (object instanceof WorldObject) {
+            this.#world.addChild(object.container());
+        } else {
+            this.#world.addChild(object);
+        }
+
     }
 
     destroy(): void {
