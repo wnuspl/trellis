@@ -1,47 +1,59 @@
 import {GameObject, Process, type ProcessConfig} from "../model/index.js";
 import type {EditorContext} from "./editor-context.js";
 import type {InstanceContext} from "../instance/index.js";
-import {BoxCollider, CircleCollider, Collider, OnclickEvent} from "../stl/index.js";
+import {BoxCollider, CircleCollider, Collider} from "../stl/index.js";
 import {WorldGraphics} from "../pixijs/index.js";
-import {Transform} from "../core/index.js";
 
 export class SelectionRenderProcess extends Process {
     editorCtx: EditorContext;
-    cachedGameObject: GameObject | null = null;
-    graphics: WorldGraphics | null = null;
+    graphics: WorldGraphics[] = [];
     constructor(processContext: ProcessConfig, config: { editorContext: EditorContext }) {
         super(processContext);
         this.editorCtx = config.editorContext;
     }
     update(ctx: InstanceContext) {
-        if (this.editorCtx.selected) {
-            const collider = this.editorCtx.selected.get(Collider);
-            if (this.cachedGameObject !== this.editorCtx.selected) this.destroyGraphics();
-            if (collider && !this.graphics) {
-                const transform = this.editorCtx.selected.transform;
-                this.graphics = new WorldGraphics();
-                const colliderWorldShape = collider.shape.worldShape(transform);
-                if (colliderWorldShape instanceof BoxCollider) {
-                    this.graphics.addRectOutline({
-                        dim: colliderWorldShape.dim,
-                        color: "#00ff00"
-                    });
-                } else if (colliderWorldShape instanceof CircleCollider) {
-                    this.graphics.addCircleOutline({
-                        radius: colliderWorldShape.radius,
-                        color: "#ff0000"
-                    });
-                }
-                this.application.add(this.graphics.graphics);
-                this.graphics.position = transform.position;
-                this.graphics.rotation = colliderWorldShape instanceof BoxCollider
-                    ? colliderWorldShape.rotation
-                    : transform.rotation;
-            }
-        } else if (this.graphics) this.destroyGraphics();
+        this.destroyGraphics();
+        for (const selected of this.editorCtx.selected) {
+            const graphics = this.createGraphics(selected);
+            if (graphics) this.graphics.push(graphics);
+        }
+        if (this.editorCtx.showScreenSize) {
+            const graphics = new WorldGraphics();
+            graphics.addRectOutline({
+                dim: this.application.viewport.size,
+                color: "#ffffff"
+            });
+            graphics.position = this.application.camera.position;
+            this.application.add(graphics.graphics);
+            this.graphics.push(graphics);
+        }
+    }
+    createGraphics(gameObject: GameObject): WorldGraphics | null {
+        const collider = gameObject.get(Collider);
+        if (!collider) return null;
+        const transform = gameObject.transform;
+        const graphics = new WorldGraphics();
+        const colliderWorldShape = collider.shape.worldShape(transform);
+        if (colliderWorldShape instanceof BoxCollider) {
+            graphics.addRectOutline({
+                dim: colliderWorldShape.dim,
+                color: "#00ff00"
+            });
+        } else if (colliderWorldShape instanceof CircleCollider) {
+            graphics.addCircleOutline({
+                radius: colliderWorldShape.radius,
+                color: "#ff0000"
+            });
+        }
+        this.application.add(graphics.graphics);
+        graphics.position = transform.position;
+        graphics.rotation = colliderWorldShape instanceof BoxCollider
+            ? colliderWorldShape.rotation
+            : transform.rotation;
+        return graphics;
     }
     destroyGraphics() {
-        this.graphics?.destroy();
-        this.graphics = null;
+        for (const graphics of this.graphics) graphics.destroy();
+        this.graphics = [];
     }
 }

@@ -29,8 +29,11 @@ export class PixiApplication {
                 resizeTo: mount,
                 resolution: devicePixelRatio,
                 autoDensity: true,
+                // roundPixels: true,
             });
             mount.appendChild(this.#app.canvas);
+            // Enlarge a low-resolution canvas with hard pixels (see Viewport.pixelSize).
+            this.#app.canvas.style.imageRendering = "pixelated";
             this.#app.stage.addChild(this.#world);
         } finally {
             this.#isInitializing = false;
@@ -45,6 +48,10 @@ export class PixiApplication {
             this.#app.screen.width,
             this.#app.screen.height
         );
+        const resolution = this.viewport.resolution(this.camera.baseScale);
+        if (this.#app.renderer.resolution !== resolution) {
+            this.#app.renderer.resize(this.#app.screen.width, this.#app.screen.height, resolution);
+        }
 
         this.#world.x = centerX - this.camera.position.x * this.camera.zoom;
         this.#world.y = centerY + this.camera.position.y * this.camera.zoom; // world space is y-up, render space is y-down

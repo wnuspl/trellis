@@ -57,12 +57,12 @@ export class Instance {
         const application = this.#systems.application;
         const input = this.#context.input;
 
-        await assetManager.registerAssetFiles(this.config.assetFileNameList);
-        await assetManager.load();
+        await assetManager.load(this.config.assets);
 
         input.init(mount);
 
         application.backgroundColor = this.config.backgroundColor;
+        application.viewport = this.config.viewport;
 
         await application.init(mount);
         application.onTick(this.#updateGlobal.bind(this));

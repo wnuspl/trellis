@@ -19,11 +19,13 @@ export class SelectionEditProcess extends Process {
             else if (this.editorCtx.mode === "scale") this.editorCtx.mode = "rotation";
             else if (this.editorCtx.mode === "rotation") this.editorCtx.mode = "position";
         }
-        if (!this.editorCtx.selected) return;
+        if (this.editorCtx.selected.length === 0) return;
 
         if (ctx.input.isKeyDown("KeyX")) {
-            new DestroyRequest(this.editorCtx.selected).post(ctx);
-            this.editorCtx.selected = null;
+            for (const gameObject of this.editorCtx.selected) {
+                new DestroyRequest(gameObject).post(ctx);
+            }
+            this.editorCtx.selected = [];
             return;
         }
         const direction = new Vector2(0,0);
@@ -31,13 +33,11 @@ export class SelectionEditProcess extends Process {
         if (ctx.input.isKeyHeld("KeyD")) direction.x += 1;
         if (ctx.input.isKeyHeld("KeyW")) direction.y += 1;
         if (ctx.input.isKeyHeld("KeyS")) direction.y += -1;
-        const transform = this.editorCtx.selected.transform;
+        const transforms = this.editorCtx.selected.map(x => x.transform);
 
         if (direction.x === 0 && direction.y === 0) this.nudge = new Vector2(0, 0);
         const step = { position: 5, scale: 0.25, rotation: Math.PI/72 }[this.editorCtx.mode];
-        let rate = { position: 16, scale: 4, rotation: 12 }[this.editorCtx.mode];
-
-        if (ctx.input.isKeyHeld("ShiftLeft")) rate *= 0.1;
+        const rate = { position: 16, scale: 4, rotation: 12 }[this.editorCtx.mode];
 
         // rawDt is Pixi deltaTime in frames (~1 at 60fps), so /60 gives seconds
         this.nudge.add(direction.normalized().scaled(rate * ctx.rawDt / 60));
@@ -46,16 +46,18 @@ export class SelectionEditProcess extends Process {
         this.nudge.x -= sx;
         this.nudge.y -= sy;
 
-        if (this.editorCtx.mode === "position") {
-            transform.position.x += sx * step;
-            transform.position.y += sy * step;
-        }
-        if (this.editorCtx.mode === "scale") {
-            transform.scale.x = Math.round((transform.scale.x + sx * step) * 100) / 100;
-            transform.scale.y = Math.round((transform.scale.y + sy * step) * 100) / 100;
-        }
-        if (this.editorCtx.mode === "rotation") {
-            transform.rotation += sx * step;
+        for (const transform of transforms) {
+            if (this.editorCtx.mode === "position") {
+                transform.position.x += sx * step;
+                transform.position.y += sy * step;
+            }
+            if (this.editorCtx.mode === "scale") {
+                transform.scale.x = Math.round((transform.scale.x + sx * step) * 100) / 100;
+                transform.scale.y = Math.round((transform.scale.y + sy * step) * 100) / 100;
+            }
+            if (this.editorCtx.mode === "rotation") {
+                transform.rotation += sx * step;
+            }
         }
     }
 }

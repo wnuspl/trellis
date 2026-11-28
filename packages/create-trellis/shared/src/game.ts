@@ -1,4 +1,4 @@
-import { Transform, type Profile } from "@wnuspl/trellis";
+import { Transform, type Profile, type AssetEntry } from "@wnuspl/trellis";
 import { GameProfile, ResourceLoader, SceneLoader } from "@wnuspl/trellis/stl";
 import { EditorProfile } from "@wnuspl/trellis/editor";
 import { Watermelon, Player } from "./blueprints.js";
@@ -9,7 +9,7 @@ import { Watermelon, Player } from "./blueprints.js";
 export type GameOptions = {
     mount: HTMLElement;
     resourceLoader: ResourceLoader;
-    assets: string[];
+    assets: AssetEntry[];
     editor?: boolean;
     scenePath?: string;
 };
@@ -37,7 +37,7 @@ export async function startGame({
     const profile: Profile = editor
         ? new EditorProfile({ mount, sceneLoader, scenePath })
         : new GameProfile({ mount });
-    profile.instance.config.assetFileNameList = assets;
+    profile.instance.config.assets = assets;
 
     if (!editor) {
         // EditorProfile loads the scene itself; the game does it here.

@@ -16,7 +16,7 @@
     "@capacitor/android": "^8.6.3",
     "@capacitor/core": "^8.6.3",
     "@capacitor/ios": "^8.6.3",
-    "@wnuspl/trellis": "^0.2.0"
+    "@wnuspl/trellis": "^0.3.0"
   },
   "devDependencies": {
     "@capacitor/cli": "^8.6.3",

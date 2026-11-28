@@ -10,9 +10,22 @@ export class SelectionProcess extends Process {
         this.editorCtx = config.editorContext;
     }
     update(ctx: InstanceContext) {
-        if (ctx.input.isMouseDown("left")) this.editorCtx.selected = null;
+        let clickedSomething = false;
         for (const onclickEvent of ctx.events.get(OnclickEvent)) {
-            this.editorCtx.selected = onclickEvent.gameObject();
+            clickedSomething = true;
+            const gameObject = onclickEvent.gameObject();
+            if (ctx.input.isKeyHeld("ShiftLeft")) {
+                const index = this.editorCtx.selected.indexOf(gameObject);
+                if (index === -1) this.editorCtx.selected.push(gameObject);
+                else this.editorCtx.selected.splice(index, 1);
+            } else {
+                this.editorCtx.selected = [gameObject];
+            }
+        }
+        if (!clickedSomething && ctx.input.isMouseDown("left")) this.editorCtx.selected = [];
+
+        if (ctx.input.isKeyDown("KeyB")) {
+            this.editorCtx.showScreenSize = !this.editorCtx.showScreenSize;
         }
     }
 }

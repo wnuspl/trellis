@@ -1,11 +1,12 @@
 import {Vector2} from "../utils/index.js";
 import {Viewport} from "../pixijs/viewport.js";
+import type {AssetEntry} from "../pixijs/asset-manager.js";
 
 
 export type InstanceConfig = {
-    assetFileNameList: string[],
+    assets: AssetEntry[],
     backgroundColor: string,
-    viewportConfig: Viewport,
+    viewport: Viewport,
     timeScale: number
 };
 
@@ -15,8 +16,8 @@ export const DefaultViewport: Viewport = new Viewport(
 );
 
 export const DefaultInstanceConfig = {
-    assetFileNameList: [],
+    assets: [],
     backgroundColor: "#20202e",
-    viewportConfig: DefaultViewport,
+    viewport: DefaultViewport,
     timeScale: 1,
 };

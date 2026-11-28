@@ -19,10 +19,13 @@ export class GameObjectBuildProcess extends Process {
         for (const [number, alias] of this.aliasMap.entries()) {
             if (!ctx.input.isKeyDown(`Digit${number}`)) continue;
 
-            this.editorCtx.selected = this.editorCtx.sceneLoader.buildGameObject(ctx.scene, {
+            const gameObject = this.editorCtx.sceneLoader.buildGameObject(ctx.scene, {
                 alias,
                 components: {}
             });
+            if (gameObject) {
+                this.editorCtx.selected = [gameObject];
+            }
         }
     }
 }

@@ -20,10 +20,11 @@ export class EditorProfile extends Profile {
     constructor(config: ProfileConfig & { sceneLoader: SceneLoader, scenePath: string }) {
         super(config);
         this.editorCtx = {
-            selected: null,
+            selected: [],
             mode: "position",
             sceneLoader: config.sceneLoader,
             scenePath: config.scenePath,
+            showScreenSize: false,
         };
     }
     async init() {
@@ -55,7 +56,8 @@ export class EditorProfile extends Profile {
         const editorCtx = this.editorCtx;
         (globalThis as any).$ = new Proxy({}, {
             get(_, name) {
-                const go = editorCtx.selected;
+                if (editorCtx.selected.length > 1) { console.warn("Multiple selected"); return undefined; }
+                const go = editorCtx.selected[0];
                 if (!go) { console.warn("Nothing selected"); return undefined; }
                 if (name === "go") return go;
                 const component = go.components.find(c => c.constructor.name === name);
@@ -65,7 +67,8 @@ export class EditorProfile extends Profile {
                 return component;
             },
             ownKeys() {
-                return editorCtx.selected?.components.map(c => c.constructor.name) ?? [];
+                if (editorCtx.selected.length > 1) return [];
+                return editorCtx.selected[0]?.components.map(c => c.constructor.name) ?? [];
             },
             getOwnPropertyDescriptor() {
                 return { enumerable: true, configurable: true };

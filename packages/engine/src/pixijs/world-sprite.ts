@@ -1,10 +1,10 @@
-import {AlphaFilter, Assets, Sprite} from "pixi.js";
+import {AlphaFilter, Sprite, type Texture} from "pixi.js";
 import {Vector2} from "../utils/index.js";
 import {Transform} from "../core/index.js";
 
 export class WorldSprite {
     #sprite: Sprite;
-    constructor(texture: any, z: number) {
+    constructor(texture: Texture, z: number) {
         this.#sprite = new Sprite(texture);
         this.#sprite.zIndex = z;
         this.#sprite.anchor.set(0.5,0.5);
@@ -13,8 +13,8 @@ export class WorldSprite {
         const renderPosition = new Vector2(position.x, -position.y);
         this.#sprite.position = renderPosition;
     }
-    set texture(textureAlias: string) {
-        this.#sprite.texture = Assets.get(textureAlias);
+    set texture(texture: Texture) {
+        this.#sprite.texture = texture;
     }
     set rotation(rotation: number) {
         this.#sprite.rotation = rotation;

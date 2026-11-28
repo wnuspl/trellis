@@ -32,7 +32,7 @@ export class SpriteRenderProcess extends Process {
             const modifiedComponents = ctx.changes.modifiedGameObjects.get(gameObject) ?? [];
             const modified = modifiedComponents.filter(component => component === SpriteRenderer)[0];
             if (modified) {
-                sprite.texture = spriteRenderer.textureAlias;
+                sprite.texture = this.assetManager.get(spriteRenderer.textureAlias);
             }
         }
 

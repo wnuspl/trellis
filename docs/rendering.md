@@ -4,7 +4,40 @@
 
 ## assets
 
-Every file in `instance.config.assetFileNameList` is loaded before the game starts. A texture's **alias is its file name** without the folder: `assets/player/idle-1.png` is `"idle-1.png"`. Two files with the same name in different folders clash.
+Every entry in `instance.config.assets` is loaded before the game starts. A texture's **alias is its file name** without the folder: `assets/player/idle-1.png` is `"idle-1.png"`. Two files with the same name in different folders clash (a warning is logged and the later one wins).
+
+An entry is a path, or an object with options:
+
+```ts
+instance.config.assets = [
+    "assets/coin.png",
+    { src: "assets/planet.png", prescale: 8 },        // rotated pixel art, see below
+    { src: "assets/ui/coin.png", alias: "ui-coin" },  // pick the alias yourself
+];
+```
+
+### pixel-perfect rendering
+
+Textures use nearest-neighbor filtering. That only gives even, hard-edged blocks when each art pixel covers a whole number of screen pixels; otherwise some blocks come out wider than others, and rotated sprites get ragged edges. To keep every art pixel identical, render the game at the art's own resolution and let the browser enlarge it:
+
+```ts
+// Sprites are drawn at 4x, so one art pixel is 4 world units.
+instance.config.viewport = new Viewport(new Vector2(1080, 720), "fit-integer", 4);
+```
+
+With a `pixelSize`, `"fit-integer"` scales so one art pixel is a whole number of physical pixels, renders one canvas pixel per art pixel, and the canvas is enlarged with hard pixels. Rotated sprites are rotated on the art's pixel grid, like hand-drawn rotation. For this to line up:
+
+- Draw every sprite at the same art scale (`pixelSize` world units per art pixel).
+- Keep camera zoom a whole number.
+- Expect movement in whole art-pixel steps, and `Graphics` to be pixelated too.
+
+### rotated pixel art, smooth
+
+Without pixel-perfect rendering, rotated sprites can use `prescale: n` instead: the texture is redrawn `n` times larger with hard edges and then drawn with smooth filtering, so the blocks stay solid and only the thin boundary between them is softened. The texture still reports its original size, so sprites don't change size.
+
+`n` is `2`, `4`, `8` or `16`. Pick one at least as large as the biggest size the art is drawn at, in screen pixels per source pixel (including camera zoom). When it's drawn smaller than that, mipmaps take over and keep the softened edge about one screen pixel wide. Powers of 2 keep every mipmap level a whole-number copy of the art, so the blocks stay clean at every size.
+
+Each prescaled texture uses about `n × n` times the memory, so only use it on textures that rotate.
 
 The project templates fill the list for you from the `assets/` folder.
 
