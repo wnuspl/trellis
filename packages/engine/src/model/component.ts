@@ -19,6 +19,9 @@ export class Component implements Tracked {
     set _notifyModification(callback: (() => void) | undefined) {
         this._notifyModificationInternal = callback;
     }
+    get modified(): boolean {
+        return this._modified;
+    }
     /**
      * Saveable state as JSON-safe data. By default: public fields and
      * getter/setter pairs, skipping names that start with "_".
