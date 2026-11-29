@@ -20,6 +20,13 @@ export class PhysicsProcess extends Process {
         this.#resolutionProcess = new ResolutionProcess(...args);
         this.#transformProcess = new TransformProcess(...args);
     }
+    init() {
+        // Instance only inits PhysicsProcess itself, so init the inner processes here.
+        this.#dynamicProcess.init();
+        this.#collisionProcess.init();
+        this.#resolutionProcess.init();
+        this.#transformProcess.init();
+    }
 
     update(ctx: InstanceContext) {
         const collisionKey = (a: GameObject, b: GameObject) => {

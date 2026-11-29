@@ -28,7 +28,9 @@
   "scripts": {
     "build": "tsc",
     "prepare": "npm run build",
-    "dev": "npx tsc --watch"
+    "dev": "npx tsc --watch",
+    "test": "vitest",
+    "test:run": "vitest run"
   },
   "bin": {
     "file-server": "./bin/file-server.js"
@@ -39,7 +41,8 @@
   "type": "module",
   "devDependencies": {
     "@types/node": "^26.2.0",
-    "typescript": "^6.0.3"
+    "typescript": "^6.0.3",
+    "vitest": "^4.1.12"
   },
   "dependencies": {
     "pixi.js": "^8.19.0"

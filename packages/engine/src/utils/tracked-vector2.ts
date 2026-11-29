@@ -1,15 +1,15 @@
 import {Vector2} from "./vector2.js";
-import {markModification, type Tracked} from "../tracked.js";
+import type {ChangeTracker} from "../change-log.js";
 
-export class TrackedVector2 extends Vector2 implements Tracked {
-    _notifyModification: (() => void) | undefined;
-    _modified: boolean = false;
+export class TrackedVector2 extends Vector2 {
+    tracker: ChangeTracker<any> | undefined = undefined;
+    backloggedChange: boolean = false;
     set x(value: number) {
-        if (value != super.x) markModification(this);
+        if (value != super.x) this.tracker ? this.tracker.record() : this.backloggedChange = true;
         super.x = value;
     }
     set y(value: number) {
-        if (value != super.y) markModification(this);
+        if (value != super.y) this.tracker ? this.tracker.record() : this.backloggedChange = true;
         super.y = value;
     }
     get x(): number {
@@ -17,9 +17,6 @@ export class TrackedVector2 extends Vector2 implements Tracked {
     }
     get y(): number {
         return this._y;
-    }
-    _reset(){
-        this._modified = false;
     }
 
     static fromVector2(vector: Vector2) {

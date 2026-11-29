@@ -8,6 +8,7 @@ import {FrameRequestStore} from "../requests.js";
 import type {Camera} from "../pixijs/camera.js";
 import type {Component, ComponentConstructor} from "./component.js";
 import type {Transform} from "../core/transform.js";
+import type {WorldTransform} from "../core/world-transform.js";
 
 export type BehaviorConstructor<T extends Behavior<any>, TConfig> = {
     new (gameObject: GameObject<any>, config: TConfig): T;
@@ -27,9 +28,10 @@ export type BehaviorContext = {
 
 export abstract class Behavior<C extends Component = Transform> {
     static readonly requires: readonly ComponentConstructor[] = [];
-    #gameObject: GameObject<C>;
+    // Every GameObject has a Transform and WorldTransform, so behaviors always get them.
+    #gameObject: GameObject<C | Transform | WorldTransform>;
     #initialized = false;
-    constructor(gameObject: GameObject<C>) {
+    constructor(gameObject: GameObject<C | Transform | WorldTransform>) {
         this.#gameObject = gameObject;
     }
     get gameObject() {

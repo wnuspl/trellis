@@ -1,5 +1,7 @@
-import type {Tracked} from "../tracked.js";
 import {applyPatch, serializableKeys, toPlain, type Serialized} from "./serialization.js";
+import type {ChangeTracker} from "../change-log.js";
+import type {GameObject} from "./game-object.js";
+import type {BroadcastQueueReader} from "../utils/queue.js";
 
 export interface ComponentConstructor<T extends Component = Component> {
     new (...args: any[]): T;
@@ -7,20 +9,22 @@ export interface ComponentConstructor<T extends Component = Component> {
     from(data: object): Component
 }
 
-export class Component implements Tracked {
-    _notifyModificationInternal: (() => void) | undefined;
-    _modified: boolean = false;
-    _reset() {
-        this._modified = false;
+export type ComponentChangeMetaData<T extends Component> = {component: T, gameObject: GameObject};
+export type ComponentChangeReader<T extends Component> = BroadcastQueueReader<ChangeTracker<ComponentChangeMetaData<T>>>;
+
+export class Component {
+    #tracker!: ChangeTracker<ComponentChangeMetaData<Component>>;
+
+    _assignTracker(tracker: ChangeTracker<ComponentChangeMetaData<Component>>) {
+        this.#tracker = tracker;
     }
-    get _notifyModification() {
-        return this._notifyModificationInternal;
+
+    get tracker() {
+        return this.#tracker;
     }
-    set _notifyModification(callback: (() => void) | undefined) {
-        this._notifyModificationInternal = callback;
-    }
-    get modified(): boolean {
-        return this._modified;
+
+    modifiedSince(reader: ComponentChangeReader<Component>) {
+        return this.#tracker.modifiedSince(reader);
     }
     /**
      * Saveable state as JSON-safe data. By default: public fields and

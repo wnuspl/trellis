@@ -38,6 +38,8 @@ export class Instance {
             requests: new FrameRequestStore(),
             camera: this.#systems.application.camera
         };
+        // So objects created before the first tick are reported as created.
+        this.#registry.frameChanges = this.#context.changes as MutableFrameChanges;
         this.#processes = new Map();
     }
     get registry() {
@@ -78,6 +80,7 @@ export class Instance {
         if (this.#processes.has(type)) {
             console.error(`Process ${type.name} already registered.`);
         }
+        process.init();
         this.#processes.set(type, process);
     }
     #updateGlobal(dt: number) {
@@ -93,12 +96,6 @@ export class Instance {
         this.#initBehaviors(this.#context);
         this.#updateProcesses(this.#context);
 
-        for (const [gameObject, componentTypes] of this.#context.changes.modifiedGameObjects.entries()) {
-            for (const componentType of componentTypes) {
-                // The object (or component) may have been destroyed after it was modified this frame.
-                gameObject.get(componentType)?._reset();
-            }
-        }
         const changes = new MutableFrameChanges();
         this.#registry.frameChanges = changes;
         this.#context.changes = changes;

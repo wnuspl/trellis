@@ -2,6 +2,7 @@ import type {GameObject} from "./game-object.js";
 import type {Registry} from "./registry.js";
 import type {ComponentConstructor} from "./component.js";
 import type {Transform} from "../core/transform.js";
+import type {WorldTransform} from "../core/world-transform.js";
 import {type Blueprint, PATH_SEPARATOR} from "./blueprint.js";
 
 /** Where a game object came from when it was built from a blueprint. */
@@ -162,7 +163,7 @@ export class Scene {
 }
 
 export type ReadonlyScene = {
-    query<const R extends readonly ComponentConstructor[]>(typeArray: R): GameObject<Transform | InstanceType<R[number]>>[];
+    query<const R extends readonly ComponentConstructor[]>(typeArray: R): GameObject<Transform | WorldTransform | InstanceType<R[number]>>[];
     getChildren(parent: GameObject): Set<GameObject>;
     getParent(gameObject: GameObject): GameObject | null;
     getOrigin(gameObject: GameObject): BuildOrigin | undefined;

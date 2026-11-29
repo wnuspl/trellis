@@ -1,10 +1,11 @@
 import {Component} from "../../model/index.js";
 import {Vector2} from "../../utils/index.js";
 import {Transform} from "../../core/index.js";
+import type {WorldTransform} from "../../core/world-transform.js";
 
 
 export abstract class ColliderShape {
-    abstract worldShape(transform: Transform): ColliderShape;
+    abstract worldShape(worldTransform: WorldTransform): ColliderShape;
 }
 
 export class CircleCollider extends ColliderShape {
@@ -13,10 +14,10 @@ export class CircleCollider extends ColliderShape {
         super();
         this.radius = radius;
     }
-    worldShape(transform: Transform): CircleCollider {
+    worldShape(worldTransform: WorldTransform): CircleCollider {
         const scaleFactor = Math.max(
-            transform.worldScale.x,
-            transform.worldScale.y,
+            worldTransform.worldScale.x,
+            worldTransform.worldScale.y,
         );
         return new CircleCollider(this.radius*scaleFactor);
     }
@@ -37,12 +38,12 @@ export class BoxCollider extends ColliderShape {
         this.dim = dim;
         this.rotation = rotation;
     }
-    worldShape(transform: Transform): BoxCollider {
+    worldShape(worldTransform: WorldTransform): BoxCollider {
         const scaledDim = new Vector2(
-            this.dim.x * transform.worldScale.x,
-            this.dim.y * transform.worldScale.y,
+            this.dim.x * worldTransform.worldScale.x,
+            this.dim.y * worldTransform.worldScale.y,
         );
-        return new BoxCollider(scaledDim, transform.worldRotation + this.rotation);
+        return new BoxCollider(scaledDim, worldTransform.worldRotation + this.rotation);
     }
     toLocal(direction: Vector2): Vector2 {
         return direction.rotated(this.rotation);

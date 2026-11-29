@@ -1,6 +1,5 @@
 import { Component } from "../../model/component.js";
 import {Vector2} from "../../utils/index.js";
-import {markModification} from "../../tracked.js";
 import {TrackedVector2} from "../../utils/tracked-vector2.js";
 
 export type RendererConfig = {opacity?: number, scale?: Vector2, z?: number};
@@ -15,17 +14,22 @@ export abstract class RendererComponent extends Component {
         this.#scale = TrackedVector2.fromVector2(config.scale ?? new Vector2(1,1));
         this.#z = config.z ?? 0;
     }
+    _assignTracker(tracker: Parameters<Component["_assignTracker"]>[0]) {
+        super._assignTracker(tracker);
+        this.#scale.tracker = tracker;
+        if (this.#scale.backloggedChange) tracker.record();
+    }
     set opacity(opacity: number) {
-        if (this.#opacity != opacity) markModification(this);
+        if (this.#opacity != opacity) this.tracker.record();
         this.#opacity = opacity;
     }
     set scale(scale: Vector2) {
-        if (!this.#scale.equals(scale)) markModification(this);
+        if (!this.#scale.equals(scale)) this.tracker.record();
         this.#scale.x = scale.x;
         this.#scale.y = scale.y;
     }
     set z(z: number) {
-        if(this.#z != z) markModification(this);
+        if(this.#z != z) this.tracker.record();
         this.#z = z;
     }
     get opacity() {

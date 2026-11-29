@@ -5,6 +5,7 @@ import {BoxCollider, CircleCollider, Collider, ColliderShape} from "./collider-c
 import {GameObject, Process} from "../../model/index.js";
 import {FrameEvent} from "../../events.js";
 import type {BehaviorContext} from "../../model/behavior.js";
+import type {WorldTransform} from "../../core/world-transform.js";
 
 export type CollisionManifold = {
     isCollision: boolean;
@@ -14,7 +15,7 @@ export type CollisionManifold = {
 
 type CollisionObject = {
     colliderShape: ColliderShape;
-    transform: Transform;
+    worldTransform: WorldTransform;
 }
 
 export class CollisionEvent extends FrameEvent {
@@ -49,15 +50,15 @@ export class CollisionProcess extends Process {
         for (let i=0; i<gameObjects.length; i++) {
             const a = {
                 colliderShape: gameObjects[i]!.get(Collider).shape,
-                transform: gameObjects[i]!.get(Transform),
+                worldTransform: gameObjects[i]!.worldTransform
             }
-            a.colliderShape = a.colliderShape.worldShape(a.transform);
+            a.colliderShape = a.colliderShape.worldShape(a.worldTransform);
             for (let j=0; j<i; j++) {
                 const b = {
                     colliderShape: gameObjects[j]!.get(Collider).shape,
-                    transform: gameObjects[j]!.get(Transform),
+                    worldTransform: gameObjects[j]!.worldTransform
                 }
-                b.colliderShape = b.colliderShape.worldShape(b.transform);
+                b.colliderShape = b.colliderShape.worldShape(b.worldTransform);
                 const collision = CollisionProcess.detectCollision(a,b);
                 if (collision.manifold.isCollision) {
                     if (collision.flipped) {
@@ -97,7 +98,7 @@ export class CollisionProcess extends Process {
     static CircleCircle(a: CollisionObject, b: CollisionObject) {
         const circleA = <CircleCollider> a.colliderShape;
         const circleB = <CircleCollider> b.colliderShape;
-        const diff = b.transform.worldPosition.minus(a.transform.worldPosition);
+        const diff = b.worldTransform.worldPosition.minus(a.worldTransform.worldPosition);
         const distance = diff.magnitude();
         const radiusSum = circleA.radius + circleB.radius;
         const isCollision = radiusSum > distance;
@@ -114,7 +115,7 @@ export class CollisionProcess extends Process {
         const box = b.colliderShape as BoxCollider;
 
         // Work in the box's local frame, where it is axis-aligned and centered at the origin.
-        const center = box.toLocal(a.transform.worldPosition.minus(b.transform.worldPosition));
+        const center = box.toLocal(a.worldTransform.worldPosition.minus(b.worldTransform.worldPosition));
         const half = box.dim.scaled(0.5);
 
         const closest = new Vector2(
@@ -167,7 +168,7 @@ export class CollisionProcess extends Process {
         const [ax, ay] = boxA.axes();
         const [bx, by] = boxB.axes();
 
-        const diff = b.transform.worldPosition.minus(a.transform.worldPosition);
+        const diff = b.worldTransform.worldPosition.minus(a.worldTransform.worldPosition);
 
         let penetration = Infinity;
         let normal = new Vector2(0, 0);

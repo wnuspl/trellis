@@ -12,3 +12,5 @@ export class MutableFrameChanges {
     modifiedGameObjects: Map<GameObject, ComponentConstructor[]> = new Map();
     destroyedGameObjects: Set<GameObject> = new Set();
 }
+
+

@@ -35,13 +35,13 @@ export class OnclickProcess extends Process {
 
         const gameObjects = ctx.scene.query([Collider]);
         for (const gameObject of gameObjects) {
-            const transform = gameObject.transform;
-            const colliderWorldShape = gameObject.get(Collider).shape.worldShape(transform);
+            const worldTransform = gameObject.worldTransform;
+            const colliderWorldShape = gameObject.get(Collider).shape.worldShape(worldTransform);
             const mouseWorldPosition = ctx.camera.toWorldPosition(
                 ctx.input.mouseScreenPosition()
             );
             if (colliderWorldShape instanceof CircleCollider) {
-                const distance = transform.worldPosition.minus(mouseWorldPosition).magnitude();
+                const distance = worldTransform.worldPosition.minus(mouseWorldPosition).magnitude();
                 if (distance < colliderWorldShape.radius) {
                     for (const button of buttons) {
                         ctx.events.post(new OnclickEvent(gameObject, button));
@@ -50,7 +50,7 @@ export class OnclickProcess extends Process {
             }
             if (colliderWorldShape instanceof BoxCollider) {
                 const halfDim = colliderWorldShape.dim.scaled(0.5);
-                const relative = colliderWorldShape.toLocal(mouseWorldPosition.minus(transform.worldPosition));
+                const relative = colliderWorldShape.toLocal(mouseWorldPosition.minus(worldTransform.worldPosition));
 
                 if (Math.abs(relative.x) < halfDim.x && Math.abs(relative.y) < halfDim.y) {
                     for (const button of buttons) {

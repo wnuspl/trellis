@@ -1,13 +1,13 @@
 export class BroadcastQueue<T> {
     #items: T[] = [];
     #base = 0;
-    #levels = new Map<number, Set<BroadcastQueueReader<T>>>();
+    protected  levels = new Map<number, Set<BroadcastQueueReader<T>>>();
 
     get base() { return this.#base; }
     get tail() { return this.#base + this.#items.length; }
 
     enqueue(item: T): void {
-        if (this.#levels.size === 0) return; // no readers, nothing to keep
+        if (this.levels.size === 0) return; // no readers, nothing to keep
         this.#items.push(item);
     }
 
@@ -31,21 +31,21 @@ export class BroadcastQueue<T> {
     }
 
     #join(r: BroadcastQueueReader<T>, pos: number) {
-        let s = this.#levels.get(pos);
-        if (!s) this.#levels.set(pos, s = new Set());
+        let s = this.levels.get(pos);
+        if (!s) this.levels.set(pos, s = new Set());
         s.add(r);
     }
 
     #leave(r: BroadcastQueueReader<T>, pos: number) {
-        const s = this.#levels.get(pos)!;
+        const s = this.levels.get(pos)!;
         s.delete(r);
-        if (s.size === 0) this.#levels.delete(pos);
+        if (s.size === 0) this.levels.delete(pos);
     }
 
     // drop items until the slowest reader is at base (or no readers remain)
     #advance() {
-        if (this.#levels.size === 0) { this.#base = this.tail; this.#items.length = 0; return; }
-        while (this.#base < this.tail && !this.#levels.has(this.#base)) {
+        if (this.levels.size === 0) { this.#base = this.tail; this.#items.length = 0; return; }
+        while (this.#base < this.tail && !this.levels.has(this.#base)) {
             this.#items.shift();
             this.#base++;
         }
@@ -62,6 +62,10 @@ export class BroadcastQueueReader<T> {
     }
 
     isEmpty(): boolean { return this.#next >= this.#queue.tail; }
+
+    get nextPosition(): number {
+        return this.#next;
+    }
 
     next(): T | undefined {
         if (this.isEmpty()) return undefined;
@@ -86,6 +90,9 @@ export class Queue<T> {
     }
     dequeue(): T | undefined {
         return this.#reader.next();
+    }
+    isEmpty(): boolean {
+        return this.#queue.tail == this.#queue.base;
     }
 
 }

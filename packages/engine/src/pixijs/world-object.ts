@@ -1,6 +1,7 @@
 import type {Container} from "pixi.js";
 import {Vector2} from "../utils/index.js";
 import {Transform} from "../core/index.js";
+import type {WorldTransform} from "../core/world-transform.js";
 
 /**
  * Base for engine-owned wrappers around a Pixi display object.
@@ -21,7 +22,7 @@ export abstract class WorldObject<T extends Container = Container> {
     set scale(scale: Vector2) {
         this.displayObject.scale = scale;
     }
-    applyTransform(transform: Transform) {
+    applyWorldTransform(transform: WorldTransform) {
         this.position = transform.worldPosition;
         this.rotation = transform.worldRotation;
         this.scale = transform.worldScale;

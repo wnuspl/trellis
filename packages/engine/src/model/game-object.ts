@@ -4,12 +4,13 @@ import { Registry } from "./registry.js";
 import {Behavior, type BehaviorConstructor} from "./behavior.js";
 
 import { Transform} from "../core/transform.js";
+import {WorldTransform} from "../core/world-transform.js";
 
 /**
  * C is the set of components this object is known to have. `in` makes an object
  * with more components usable anywhere one with fewer is expected.
  */
-export class GameObject<in C extends Component = Transform> {
+export class GameObject<in C extends Component = Transform | WorldTransform> {
     #uuid: Uuid;
     #registry: Registry;
     #behaviors: Map<BehaviorConstructor<any,any>, Behavior<any>>;
@@ -19,6 +20,7 @@ export class GameObject<in C extends Component = Transform> {
         this.#behaviors = new Map();
 
         this.add(new Transform());
+        this.add(new WorldTransform());
     }
     get<T extends C>(type: ComponentConstructor<T>): T;
     get<T extends Component>(type: ComponentConstructor<T>): T | undefined;
@@ -70,6 +72,9 @@ export class GameObject<in C extends Component = Transform> {
     }
     get transform() {
         return this.get(Transform)!;
+    }
+    get worldTransform() {
+        return this.get(WorldTransform)!;
     }
     get components(): readonly Component[] {
         return this.#registry.getComponents(this as GameObject<any>);

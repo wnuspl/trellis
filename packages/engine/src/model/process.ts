@@ -29,7 +29,6 @@ export abstract class Process {
     constructor({systems, registry}: {systems: InstanceSystems, registry: Registry}) {
         this.#systems = systems;
         this.#registry = registry;
-        this.init();
     }
     get assetManager() {
         return this.#systems.assetManager;
@@ -39,6 +38,9 @@ export abstract class Process {
     }
     get sceneManager() {
         return this.#systems.sceneManager;
+    }
+    get registry() {
+        return this.#registry;
     }
     update(ctx: InstanceContext): void {}
     init(): void {}

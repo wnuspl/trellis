@@ -1,4 +1,3 @@
-import {markModification} from "../../tracked.js";
 import {Vector2} from "../../utils/vector2.js";
 import {RendererComponent, type RendererConfig} from "./renderer-component.js";
 
@@ -33,7 +32,7 @@ export class GraphicsRenderer extends RendererComponent {
         this.pixelSize = config.pixelSize ?? null;
     }
     set shapes(shapes: readonly Shape[]) {
-        markModification(this);
+        this.tracker.record();
         this.#shapes = shapes.map(cloneShape);
     }
     get shapes(): readonly Shape[] {
@@ -41,19 +40,19 @@ export class GraphicsRenderer extends RendererComponent {
     }
     add(shape: Shape) {
         this.#shapes.push(cloneShape(shape));
-        markModification(this);
+        this.tracker.record();
     }
     set(index: number, shape: Shape) {
         this.#shapes[index] = cloneShape(shape);
-        markModification(this);
+        this.tracker.record();
     }
     remove(index: number) {
         this.#shapes.splice(index, 1);
-        markModification(this);
+        this.tracker.record();
     }
     clear() {
         if (this.#shapes.length === 0) return;
         this.#shapes = [];
-        markModification(this);
+        this.tracker.record();
     }
 }

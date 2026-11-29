@@ -31,9 +31,9 @@ export class SelectionRenderProcess extends Process {
     createGraphics(gameObject: GameObject): WorldGraphics | null {
         const collider = gameObject.get(Collider);
         if (!collider) return null;
-        const transform = gameObject.transform;
+        const worldTransform = gameObject.worldTransform;
         const graphics = new WorldGraphics();
-        const colliderWorldShape = collider.shape.worldShape(transform);
+        const colliderWorldShape = collider.shape.worldShape(worldTransform);
         if (colliderWorldShape instanceof BoxCollider) {
             graphics.addRect({
                 size: colliderWorldShape.dim,
@@ -46,10 +46,10 @@ export class SelectionRenderProcess extends Process {
             });
         }
         this.application.add(graphics.container());
-        graphics.position = transform.worldPosition;
+        graphics.position = worldTransform.worldPosition;
         graphics.rotation = colliderWorldShape instanceof BoxCollider
             ? colliderWorldShape.rotation
-            : transform.worldRotation;
+            : worldTransform.worldRotation;
         return graphics;
     }
     destroyGraphics() {
