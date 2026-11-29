@@ -17,6 +17,8 @@ export class GraphicsRenderProcess extends RenderProcess<GraphicsRenderer, World
     sync(gameObject: GameObject<GraphicsRenderer>, object: WorldGraphics) {
         const graphicsRenderer = gameObject.get(GraphicsRenderer);
         object.clear();
+        object.pixelSize = graphicsRenderer.pixelSize;
+        object.addAlpha(graphicsRenderer.opacity);
         for (const shape of graphicsRenderer.shapes) {
             switch (shape.type) {
                 case "circle": object.addCircle(shape); break;
@@ -25,5 +27,6 @@ export class GraphicsRenderProcess extends RenderProcess<GraphicsRenderer, World
                 case "rect": object.addRect(shape); break;
             }
         }
+        object.endDraw();
     }
 }

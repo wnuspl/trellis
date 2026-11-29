@@ -26,9 +26,11 @@ function cloneShape(shape: Shape): Shape {
 
 export class GraphicsRenderer extends RendererComponent {
     #shapes: Shape[];
-    constructor(config: RendererConfig & {shapes?: Shape[]} = {}) {
+    pixelSize: number | null;
+    constructor(config: RendererConfig & {pixelSize?: number, shapes?: Shape[]} = {}) {
         super(config);
         this.#shapes = (config.shapes ?? []).map(cloneShape);
+        this.pixelSize = config.pixelSize ?? null;
     }
     set shapes(shapes: readonly Shape[]) {
         markModification(this);

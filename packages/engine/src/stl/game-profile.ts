@@ -1,7 +1,7 @@
 import {Profile} from "../instance/index.js";
 import {BroadcastProcess, CreateProcess, DestroyProcess, SceneTransferProcess, Transform, TransformProcess} from "../core/index.js";
 import {Collider, OnclickProcess, PhysicsBody, PhysicsProcess} from "./physics/index.js";
-import {SpriteAnimationProcess, SpriteRenderer, SpriteRenderProcess} from "./render/index.js";
+import {GraphicsRenderProcess, SpriteAnimationProcess, SpriteRenderer, SpriteRenderProcess} from "./render/index.js";
 import {CameraOperator, CameraProcess } from "./camera/index.js";
 
 export class GameProfile extends Profile {
@@ -19,6 +19,7 @@ export class GameProfile extends Profile {
         instance.registerProcess(CameraProcess)
         instance.registerProcess(SpriteAnimationProcess);
         instance.registerProcess(SpriteRenderProcess);
+        instance.registerProcess(GraphicsRenderProcess);
         instance.registerProcess(OnclickProcess);
         await super.init();
     }

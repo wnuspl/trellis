@@ -6,6 +6,7 @@ export type GraphicsFill = {color: string, alpha?: number};
 export type GraphicsStroke = {color: string, width?: number, alpha?: number};
 
 export class WorldGraphics extends WorldObject<Graphics> {
+    #pixelSize: number | null = null;
     constructor() {
         super(new Graphics());
     }
@@ -36,5 +37,14 @@ export class WorldGraphics extends WorldObject<Graphics> {
     #paint(fill?: GraphicsFill, stroke?: GraphicsStroke) {
         if (fill) this.displayObject.fill({ color: fill.color, alpha: fill.alpha ?? 1 });
         if (stroke) this.displayObject.stroke({ width: stroke.width ?? 2, color: stroke.color, alpha: stroke.alpha ?? 1 });
+    }
+    set pixelSize(pixelSize: number | null) {
+        if (pixelSize === this.#pixelSize) return;
+        this.#pixelSize = pixelSize;
+        if (pixelSize) this.displayObject.cacheAsTexture({ resolution: 1 / pixelSize, antialias: false, scaleMode: "nearest" });
+        else this.displayObject.cacheAsTexture(false);
+    }
+    endDraw() {
+        if (this.#pixelSize) this.displayObject.updateCacheTexture();
     }
 }
