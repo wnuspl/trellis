@@ -8,3 +8,6 @@ export { RendererComponent } from './renderer-component.js'
 
 export { GraphicsRenderProcess } from './graphics-render-process.js';
 export { GraphicsRenderer } from './graphics-renderer-component.js';
+
+export { TextRenderProcess } from './text-render-process.js';
+export { TextRendererComponent } from './text-renderer-component.js';

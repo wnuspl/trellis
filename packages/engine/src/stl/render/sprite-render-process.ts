@@ -22,7 +22,7 @@ export class SpriteRenderProcess extends RenderProcess<SpriteRenderer, WorldSpri
     }
     postTransform(gameObject: GameObject<SpriteRenderer>, object: WorldSprite) {
         const spriteRenderer = gameObject.get(SpriteRenderer);
-        object.sprite.scale.x *= spriteRenderer.scale.x;
-        object.sprite.scale.y *= spriteRenderer.scale.y;
+        object.container().scale.x *= spriteRenderer.scale.x;
+        object.container().scale.y *= spriteRenderer.scale.y;
     }
 }

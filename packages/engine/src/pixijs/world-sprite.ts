@@ -10,7 +10,4 @@ export class WorldSprite extends WorldObject<Sprite> {
     set texture(texture: Texture) {
         this.displayObject.texture = texture;
     }
-    get sprite() {
-        return this.displayObject;
-    }
 }

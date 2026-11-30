@@ -16,7 +16,8 @@ As of 11.29
 - query is deduped, per gameobject
 - querycomponents (name wip) returns (gameobject, component) pairs (will be used in renderprocess)
 - get is exact, getAll is polymorphic and returns set or whatever
-- question: efficiency of finding subclasses of argument :-(
+- question: efficiency of finding subclasses of argument :-( (map of parent to children, recursively updated at runtime (when things are registered))
+- - check claude for ref
 - this gotta be documented well AF
 
 # next steps
