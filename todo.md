@@ -1,32 +1,32 @@
 # todo
 
-As of 8.14
+As of 11.29
 
-# misc
-- Fix physics bug (falling through floor)
-- Documentation! All of it I don't know what's going on
-- More usable frame changes objectt
 
-## tracking
-- Implement tracking for transform process (frame changes first)
-- Implement better tracking for sprite render process
+# efficiency
+- physics trivial rejection (likely uniform grid)
 
-## editor
-- Drag and drop
-- Snapping to grid
-- Click on sprite, not collider
-- Delete gameobject
-- Eventually, add children? this is bad bad news
+## maintenance
+- more unit tests
+- rereads and rewrites (priority: physics, instance, serialization, model (gameobject, component, behavior))
 
-# template
-- Make electron-vite version
-- ~~Make script allow you to choose platform~~ (done: --template)
-
+# decisions
+- handling subclassed components: query (can return multiple per gameobject), strict query (will only match exact class)
+- ref pinned instead
+- query is deduped, per gameobject
+- querycomponents (name wip) returns (gameobject, component) pairs (will be used in renderprocess)
+- get is exact, getAll is polymorphic and returns set or whatever
+- question: efficiency of finding subclasses of argument :-(
+- this gotta be documented well AF
 
 # next steps
-- read through the rest of these
-- text! (some way to support custom fonts like in alien game)
+- text! (importing ttf files with asset loader)
 - particles?
 - audio
 - properly synced scene loading
-- export scene
+- auto texture choosing
+## editor
+- Rotation physics??
+- Drag and drop
+- Snapping to grid
+- Click on sprite, not collider method: create a custom collider that loads?
