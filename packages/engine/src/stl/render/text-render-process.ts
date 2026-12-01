@@ -7,18 +7,14 @@ import {WorldText} from "../../pixijs/world-text.js";
 
 export class TextRenderProcess extends RenderProcess<TextRendererComponent, WorldText> {
     componentType = TextRendererComponent;
-    render(gameObject: GameObject<TextRendererComponent>): WorldText {
-        const textRenderer = gameObject.get(TextRendererComponent);
-
-        return new WorldText(textRenderer.content, textRenderer.style, textRenderer.z);
+    render(gameObject: GameObject, component: TextRendererComponent): WorldText {
+        return new WorldText(component.content, component.style, component.z);
     }
-    sync(gameObject: GameObject<TextRendererComponent>, object: WorldText) {
-        const textRenderer = gameObject.get(TextRendererComponent);
-        object.content = textRenderer.content;
+    sync(gameObject: GameObject, component: TextRendererComponent, object: WorldText) {
+        object.content = component.content;
     }
-    postTransform(gameObject: GameObject<TextRendererComponent>, object: WorldText) {
-        const textRenderer = gameObject.get(TextRendererComponent);
-        object.container().scale.x *= textRenderer.scale.x;
-        object.container().scale.y *= textRenderer.scale.y;
+    postTransform(gameObject: GameObject, component: TextRendererComponent, object: WorldText) {
+        object.container().scale.x *= component.scale.x;
+        object.container().scale.y *= component.scale.y;
     }
 }

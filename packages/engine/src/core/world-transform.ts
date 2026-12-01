@@ -1,4 +1,4 @@
-import {Component} from "../model/index.js";
+import {Component} from "../model/component.js";
 import {TrackedVector2} from "../utils/tracked-vector2.js";
 import {Vector2} from "../utils/index.js";
 

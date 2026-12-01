@@ -1,8 +1,9 @@
-import {PixiApplication, PixiAssetManager} from "../pixijs/index.js";
-import type {SceneManager} from "./scene-manager.js";
+import type {Display} from "./display.js";
+import type {FrameClock} from "./frame-clock.js";
+import type {AssetManager} from "./asset-manager.js";
 
 export type InstanceSystems = {
-    assetManager: PixiAssetManager;
-    application: PixiApplication;
-    sceneManager: SceneManager;
+    assetManager: AssetManager;
+    display: Display;
+    frameClock: FrameClock;
 }

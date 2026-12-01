@@ -9,17 +9,14 @@ import {GraphicsRenderer} from "./graphics-renderer-component.js";
 
 export class GraphicsRenderProcess extends RenderProcess<GraphicsRenderer, WorldGraphics> {
     componentType = GraphicsRenderer;
-    render(gameObject: GameObject<GraphicsRenderer>): WorldGraphics {
-        const graphicsRenderer = gameObject.get(GraphicsRenderer);
-
+    render(gameObject: GameObject, component: GraphicsRenderer): WorldGraphics {
         return new WorldGraphics();
     }
-    sync(gameObject: GameObject<GraphicsRenderer>, object: WorldGraphics) {
-        const graphicsRenderer = gameObject.get(GraphicsRenderer);
+    sync(gameObject: GameObject, component: GraphicsRenderer, object: WorldGraphics) {
         object.clear();
-        object.pixelSize = graphicsRenderer.pixelSize;
-        object.addAlpha(graphicsRenderer.opacity);
-        for (const shape of graphicsRenderer.shapes) {
+        object.pixelSize = component.pixelSize;
+        object.addAlpha(component.opacity);
+        for (const shape of component.shapes) {
             switch (shape.type) {
                 case "circle": object.addCircle(shape); break;
                 case "line": object.addLine(shape); break;

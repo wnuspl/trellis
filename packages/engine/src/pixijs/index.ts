@@ -1,5 +1,5 @@
 export { PixiApplication } from './application.js';
-export { PixiAssetManager, type AssetEntry, type PrescaleFactor } from './asset-manager.js';
+export { PixiAssetManager, type PixiAssetEntry, type PrescaleFactor } from './asset-manager.js';
 
 export { WorldObject } from "./world-object.js";
 export { WorldSprite } from "./world-sprite.js";

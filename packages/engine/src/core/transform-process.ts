@@ -21,25 +21,23 @@ export class TransformProcess extends Process {
     }
 
     checkChildren(node: GameObject, ctx: InstanceContext) {
-        if (!this.reader) return;
-        const queue = new Queue<GameObject>();
-        queue.enqueue(node);
+        const dirty = new Set<GameObject>();
+        for (const { data } of this.reader.drain()) dirty.add(data.gameObject);
 
-        while (!queue.isEmpty()) {
-            const current = queue.dequeue()!;
-            const children = ctx.scene.getChildren(current);
-            if (current.transform.modifiedSince(this.reader) || ctx.changes.createdGameObjects.has(current)) {
-                const parent = ctx.scene.getParent(current);
-                TransformProcess.applyParentTransform(current.transform, current.worldTransform, parent?.worldTransform)
-                this.recurseTransform(current.worldTransform, children, ctx);
-            } else {
-                for (const child of children) {
-                    queue.enqueue(child);
+        for (const go of dirty) {
+            const parent = ctx.scene.getParent(go)
+            let coveredByAncestor = false;
+            for (let p = parent; p; p = ctx.scene.getParent(p)) {
+                if (dirty.has(p)) {
+                    coveredByAncestor = true;
+                    break;
                 }
             }
-        }
+            if (coveredByAncestor) continue;
 
-        while (this.reader.next()) {}
+            TransformProcess.applyParentTransform(go.transform, go.worldTransform, parent?.worldTransform);
+            this.recurseTransform(go.worldTransform, ctx.scene.getChildren(go), ctx);
+        }
     }
 
     recurseTransform(worldTransform: WorldTransform, children: Set<GameObject>, ctx: InstanceContext): void {

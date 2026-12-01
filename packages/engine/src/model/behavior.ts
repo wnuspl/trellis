@@ -3,7 +3,6 @@ import type {InstanceContext} from "../instance/index.js";
 import type {ReadonlyScene, Scene} from "./scene.js";
 import type {InputSystem} from "../input/input-system.js";
 import type {FrameEventStore, ReadonlyFrameEventStore} from "../events.js";
-import type {ReadonlyFrameChanges} from "./frame-changes.js";
 import {FrameRequestStore} from "../requests.js";
 import type {Camera} from "../pixijs/camera.js";
 import type {Component, ComponentConstructor} from "./component.js";
@@ -21,7 +20,6 @@ export type BehaviorContext = {
     scene: ReadonlyScene;
     input: InputSystem;
     events: ReadonlyFrameEventStore;
-    changes: ReadonlyFrameChanges;
     requests: FrameRequestStore;
     camera: Camera;
 }

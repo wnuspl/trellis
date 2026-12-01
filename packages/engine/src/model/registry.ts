@@ -1,44 +1,56 @@
 import { GameObject } from "./game-object.js";
 import type { Transform } from "../core/transform.js";
-import type {Component, ComponentChangeMetaData, ComponentConstructor} from "./component.js";
-import type {MutableFrameChanges} from "./frame-changes.js";
-import {ChangeLog} from "../change-log.js";
+import {Component, type ComponentChangeMetaData, type ComponentChangeReader, type ComponentConstructor} from "./component.js";
+import {ChangeLog, type ChangeTracker} from "../change-log.js";
+import type {BroadcastQueueReader} from "../utils/queue.js";
 import type {WorldTransform} from "../core/world-transform.js";
+
+export type GameObjectChangeReader = BroadcastQueueReader<ChangeTracker<GameObject>>;
 
 type ComponentStorage = Map<GameObject, Component>;
 
 export class Registry {
     #storage: Map<ComponentConstructor, ComponentStorage>;
+    #subtypes: Map<ComponentConstructor,  Set<ComponentConstructor>>;
     #gameObjects: Set<GameObject>;
     #changeLog: Map<ComponentConstructor, ChangeLog<ComponentChangeMetaData<Component>>>
-    frameChanges: MutableFrameChanges | null = null;
+    #gameObjectLog: ChangeLog<GameObject>;
     constructor() {
         this.#storage = new Map();
+        this.#subtypes = new Map();
         this.#gameObjects = new Set();
         this.#changeLog = new Map();
+        this.#gameObjectLog = new ChangeLog();
     }
     isAlive(gameObject: GameObject) {
         return this.#gameObjects.has(gameObject);
     }
     createGameObject(): GameObject {
         const gameObject = new GameObject(this);
+        gameObject._assignTracker(this.#gameObjectLog.createTracker(gameObject));
+        gameObject.tracker.record();
         this.#gameObjects.add(gameObject);
-        if (this.frameChanges) this.frameChanges.createdGameObjects.add(gameObject);
         return gameObject;
     }
     destroyGameObject(gameObject: GameObject) {
-        this.#gameObjects.delete(gameObject);
-        if (this.frameChanges) this.frameChanges.destroyedGameObjects.add(gameObject);
+        if (!this.#gameObjects.delete(gameObject)) return;
         for (const storage of this.#storage.values()) {
             storage.delete(gameObject);
-            this.#gameObjects.delete(gameObject);
         }
+        gameObject.tracker.record();
     }
     registerComponent(...typeArray: ComponentConstructor[]) {
         for (const type of typeArray) {
             if (!this.#storage.has(type)) {
                 this.#storage.set(type, new Map());
                 this.#changeLog.set(type, new ChangeLog());
+
+                // code magic
+                for (let t = type; t != Component; t = Object.getPrototypeOf(t)) {
+                    let parent = this.#subtypes.get(t);
+                    if (!parent) this.#subtypes.set(t, parent = new Set());
+                    parent.add(type);
+                }
             }
         }
     }
@@ -48,16 +60,24 @@ export class Registry {
         const storage = this.#storage.get(type)!;
         const log = this.#changeLog.get(type)!;
         storage.set(gameObject, component);
-        component._assignTracker(log.createTracker());
+        component._assignTracker(log.createTracker({component, gameObject}));
+        component.tracker.record();
     }
+    // Matches `type` or any registered subclass of it, like query() does.
+    // An exact match wins over a subclass.
     getComponent<T extends Component>(gameObject: GameObject, type: ComponentConstructor<T>): T | undefined {
-        const storage = this.#storage.get(type);
-        if (!storage) {
-            console.error(`Component ${type} does not exist or is not registered.`);
+        const family = this.#subtypes.get(type);
+        if (!family) {
+            console.error(`Component ${type.name} does not exist or is not registered.`);
             return;
         }
-        const component = storage.get(gameObject);
-        return <T | undefined> component;
+        const exact = this.#storage.get(type)?.get(gameObject);
+        if (exact) return exact as T;
+        for (const sub of family) {
+            const component = this.#storage.get(sub)!.get(gameObject);
+            if (component) return component as T;
+        }
+        return undefined;
     }
     getComponents(gameObject: GameObject): Component[] {
         const components: Component[] = [];
@@ -68,13 +88,7 @@ export class Registry {
         return components;
     }
     hasComponent<T extends Component>(gameObject: GameObject, type: ComponentConstructor<T>): boolean {
-        const storage = this.#storage.get(type);
-        if (!storage) {
-            console.error(`Component ${type} does not exist or is not registered.`);
-            return false;
-        }
-        const component = storage.get(gameObject);
-        return !!component;
+        return this.getComponent(gameObject, type) !== undefined;
     }
     createChangeReader<T extends Component>(type: ComponentConstructor<T>) {
         const log = this.#changeLog.get(type);
@@ -82,30 +96,62 @@ export class Registry {
             console.error(`Component ${type} does not exist or is not registered.`);
             return;
         }
-        return log.createReader();
+        return log.createReader() as ComponentChangeReader<T>;
     }
+    createGameObjectReader() {
+        return this.#gameObjectLog.createReader();
+    }
+
     query<const R extends readonly ComponentConstructor[]>(typeArray: R, pool?: Set<GameObject>): GameObject<Transform | WorldTransform | InstanceType<R[number]>>[] {
         if (!pool) pool = this.#gameObjects;
         if (typeArray.length == 0) {
             return Array.from(pool) as GameObject<any>[];
         }
 
-        const intersection = new Set(pool);
+        const families: {
+            family: Set<ComponentConstructor>,
+            size: number
+        }[] = [];
         for (const type of typeArray) {
-            const storage = this.#storage.get(type);
-            if (!storage) {
-                // console.error(`Component ${type.name} does not exist or is not registered.`);
-                return [];
-            }
-            const uuids = new Set(storage.keys());
-
-            for (const uuid of intersection) {
-                if (!uuids.has(uuid)) {
-                    intersection.delete(uuid);
-                }
-            }
+            const family = this.#subtypes.get(type);
+            if (!family) return []; // nothing can match unregistered
+            let size = 0;
+            for (const component of family) size += this.#storage.get(component)!.size;
+            if (size == 0) return []; // no matches in a family
+            families.push({ family, size });
         }
 
-        return Array.from(intersection) as GameObject<any>[];
+        families.sort((a, b) => a.size - b.size);
+        const [initial, ...filters]  = families;
+
+        const result: GameObject<any>[] = [];
+        const seen = initial!.family.size > 1 ? new Set() : null;
+        for (const subComponent of initial!.family) {
+            for (const gameObject of this.#storage.get(subComponent)!.keys()) {
+                if (seen) {
+                    if (seen.has(gameObject)) continue;
+                    seen.add(gameObject);
+                }
+                if (!pool.has(gameObject)) continue;
+                const passes = filters.every(({ family } ) => {
+                    for (const sub of family) {
+                        if (this.#storage.get(sub)!.has(gameObject)) return true;
+                    }
+                    return false;
+                });
+                if (passes) result.push(gameObject);
+            }
+        }
+        return result;
+    }
+
+    queryComponent<T extends Component>(type: ComponentConstructor<T>, pool: Set<GameObject> = this.#gameObjects) {
+        const result: { gameObject: GameObject<Transform | WorldTransform | T>, component: T }[] = [];
+        for (const sub of this.#subtypes.get(type) ?? []) {
+            for (const [gameObject, component] of this.#storage.get(sub)!) {
+                if (pool.has(gameObject)) result.push({ gameObject: gameObject.expect(type), component: component as T });
+            }
+        }
+        return result;
     }
 }

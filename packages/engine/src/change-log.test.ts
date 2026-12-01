@@ -4,8 +4,8 @@ import {ChangeLog} from "./change-log";
 describe("change log", () => {
     it("tracker records can be read", async () => {
         const log = new ChangeLog<number>();
-        const tracker1 = log.createTracker();
-        const tracker2 = log.createTracker();
+        const tracker1 = log.createTracker(0);
+        const tracker2 = log.createTracker(0);
         const reader = log.createReader();
 
         tracker1.record();
@@ -15,8 +15,8 @@ describe("change log", () => {
     });
     it("records can be read by multiple readers independently", async () => {
         const log = new ChangeLog<number>();
-        const tracker1 = log.createTracker();
-        const tracker2 = log.createTracker();
+        const tracker1 = log.createTracker(0);
+        const tracker2 = log.createTracker(0);
         const reader1= log.createReader();
         const reader2 = log.createReader();
 
@@ -30,7 +30,7 @@ describe("change log", () => {
 
     it("tracker doesn't duplicate", async () => {
         const log = new ChangeLog<number>();
-        const tracker = log.createTracker();
+        const tracker = log.createTracker(0);
         const reader = log.createReader();
 
         tracker.record();
@@ -41,7 +41,7 @@ describe("change log", () => {
 
     it("tracker duplicates if reader is past last record", async () => {
         const log = new ChangeLog<number>();
-        const tracker = log.createTracker();
+        const tracker = log.createTracker(0);
         const reader1 = log.createReader();
         const reader2 = log.createReader();
 
@@ -56,8 +56,8 @@ describe("change log", () => {
 
     it("last record duplication in context", async () => {
         const log = new ChangeLog<number>();
-        const tracker1 = log.createTracker();
-        const tracker2 = log.createTracker();
+        const tracker1 = log.createTracker(0);
+        const tracker2 = log.createTracker(0);
         const reader1 = log.createReader();
         const reader2 = log.createReader();
 
@@ -73,5 +73,25 @@ describe("change log", () => {
         expect(reader2.next()).toBe(tracker2);
         expect(reader2.next()).toBe(tracker1);
         expect(reader2.next()).toBe(undefined);
+    });
+
+    it("tracker carries its data", async () => {
+        const log = new ChangeLog<string>();
+        const tracker = log.createTracker("a");
+        const reader = log.createReader();
+
+        tracker.record();
+        expect(reader.next()?.data).toBe("a");
+    });
+
+    it("push records one entry per call", async () => {
+        const log = new ChangeLog<string>();
+        const reader = log.createReader();
+
+        log.push("a");
+        log.push("a");
+        expect(reader.next()?.data).toBe("a");
+        expect(reader.next()?.data).toBe("a");
+        expect(reader.next()).toBe(undefined);
     });
 })

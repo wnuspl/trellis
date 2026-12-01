@@ -84,7 +84,7 @@ class CoinBehavior extends Behavior {
 export const Coin = new Blueprint((gameObject) => {
     gameObject
         .add(new SpriteRenderer({ textureAlias: "coin.png", scale: new Vector2(2, 2) }))
-        .add(new Collider(new CircleCollider(16)))
+        .add(new CircleCollider(16))
         .attach(CoinBehavior);
 });
 ```

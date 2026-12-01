@@ -4,5 +4,8 @@ export default defineConfig({
     test: {
         include: ["src/**/*.test.ts"],
         environment: "node",
+        benchmark: {
+            include: ["bench/**/*.bench.ts"]
+        }
     },
 });

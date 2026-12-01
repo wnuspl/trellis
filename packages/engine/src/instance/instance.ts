@@ -1,5 +1,5 @@
 import { Registry } from "../model/index.js";
-import { PixiApplication, PixiAssetManager } from "../pixijs/index.js";
+import {Camera, PixiApplication, PixiAssetManager} from "../pixijs/index.js";
 import type { Process, ProcessConstructor } from "../model/index.js";
 import { DefaultInstanceConfig, type InstanceConfig } from "./instance-config.js";
 import type {InstanceSystems} from "./instance-systems.js";
@@ -7,9 +7,9 @@ import {DOMInput} from "../input/dom-input.js";
 import type {InstanceContext} from "./instance-context.js";
 import {FrameEventStore} from "../events.js";
 import {FrameRequestStore} from "../requests.js";
-import {MutableFrameChanges} from "../model/index.js";
 import {Scene} from "../model/scene.js";
 import {SceneManager} from "./scene-manager.js";
+import {RafClock} from "./frame-clock.js";
 
 
 export class Instance {
@@ -17,33 +17,39 @@ export class Instance {
     config: InstanceConfig
     #systems: InstanceSystems;
     #registry: Registry;
+    #sceneManager: SceneManager;
     #context: InstanceContext;
-    constructor(config: InstanceConfig = DefaultInstanceConfig) {
+    constructor(
+        config: InstanceConfig = DefaultInstanceConfig,
+        systems: Partial<InstanceSystems> = {}
+    ) {
         this.config = config;
         this.#registry = new Registry();
+        this.#sceneManager = new SceneManager();
         this.#systems = {
-            application: new PixiApplication(),
-            assetManager: new PixiAssetManager(),
-            sceneManager: new SceneManager(),
+            display: systems.display ?? new PixiApplication(),
+            assetManager: systems.assetManager ?? new PixiAssetManager(),
+            frameClock: systems.frameClock ?? new RafClock()
         };
-        this.systems.sceneManager.registerScene("default", new Scene(this.registry));
-        this.systems.sceneManager.setScene("default")
+        this.sceneManager.registerScene("default", new Scene(this.registry));
+        this.sceneManager.setScene("default")
         this.#context = {
             dt: 0,
             rawDt: 0,
-            scene: this.systems.sceneManager.current,
+            scene: this.sceneManager.current,
             input: new DOMInput(),
             events: new FrameEventStore(),
-            changes: new MutableFrameChanges(),
             requests: new FrameRequestStore(),
-            camera: this.#systems.application.camera
+            camera: new Camera()
         };
-        // So objects created before the first tick are reported as created.
-        this.#registry.frameChanges = this.#context.changes as MutableFrameChanges;
+
         this.#processes = new Map();
     }
     get registry() {
         return this.#registry;
+    }
+    get sceneManager() {
+        return this.#sceneManager;
     }
     get context() {
         return this.#context;
@@ -56,26 +62,31 @@ export class Instance {
     }
     async init(mount: HTMLElement) {
         const assetManager = this.#systems.assetManager;
-        const application = this.#systems.application;
+        const application = this.#systems.display;
         const input = this.#context.input;
 
         await assetManager.load(this.config.assets);
 
         input.init(mount);
 
-        application.backgroundColor = this.config.backgroundColor;
-        application.viewport = this.config.viewport;
-
-        await application.init(mount);
-        application.onTick(this.#updateGlobal.bind(this));
-        application.onTick(input.update.bind(input));
+        await application.init(mount, {
+            backgroundColor: this.config.backgroundColor,
+            viewport: this.config.viewport,
+        });
+        this.systems.frameClock.start((dt) => this.step(dt));
+    }
+    step(dt: number) {
+        this.#updateGlobal(dt);
+        this.context.input.update();
+        this.systems.display.render(this.context.camera);
     }
     registerProcess<T extends Process>(type: new (args: ConstructorParameters<typeof Process>[0]) => T): T;
     registerProcess<T extends Process, TConfig>(type: new (args: ConstructorParameters<typeof Process>[0], config: TConfig) => T,config: TConfig): T;
     registerProcess(type: any, config?: any) {
         const process = new type({
             systems: this.#systems,
-            registry: this.#registry
+            registry: this.#registry,
+            sceneManager: this.#sceneManager,
         }, config);
         if (this.#processes.has(type)) {
             console.error(`Process ${type.name} already registered.`);
@@ -88,20 +99,15 @@ export class Instance {
             ...this.#context,
             rawDt: dt,
             dt: dt*this.config.timeScale,
-            scene: this.#systems.sceneManager.current,
+            scene: this.sceneManager.current,
         }
-        this.#context.scene = this.#systems.sceneManager.current;
 
         // Before processes, so the first rendered frame reflects what init() set up.
         this.#initBehaviors(this.#context);
         this.#updateProcesses(this.#context);
 
-        const changes = new MutableFrameChanges();
-        this.#registry.frameChanges = changes;
-        this.#context.changes = changes;
         this.#context.requests.clear();
-        this.#context.camera = this.#systems.application.camera;
-        this.#context.scene = this.#systems.sceneManager.current;
+        this.#context.scene = this.sceneManager.current;
 
         this.#updateBehaviors(this.#context);
         this.#context.events.clear();
@@ -110,7 +116,7 @@ export class Instance {
         for (const process of this.processes.values()) {
             process.update(ctx);
             // A process (e.g. SceneTransferProcess) may have swapped and destroyed the scene.
-            ctx.scene = this.#systems.sceneManager.current;
+            ctx.scene = this.sceneManager.current;
         }
     }
     #initBehaviors(ctx: InstanceContext) {
@@ -133,7 +139,7 @@ export class Instance {
 
     createScene(name: string): Scene {
         const scene = new Scene(this.registry);
-        this.systems.sceneManager.registerScene(name, scene);
+        this.sceneManager.registerScene(name, scene);
         return scene;
     }
 }

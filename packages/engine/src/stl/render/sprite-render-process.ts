@@ -8,21 +8,18 @@ import {RenderProcess} from "./render-process.js";
 
 export class SpriteRenderProcess extends RenderProcess<SpriteRenderer, WorldSprite> {
     componentType = SpriteRenderer;
-    render(gameObject: GameObject<SpriteRenderer>): WorldSprite {
-        const spriteRenderer = gameObject.get(SpriteRenderer);
-        const textureAlias = spriteRenderer.textureAlias;
+    render(gameObject: GameObject, component: SpriteRenderer): WorldSprite {
+        const textureAlias = component.textureAlias;
 
         const texture = this.assetManager.get(textureAlias);
-        return new WorldSprite(texture, spriteRenderer.z);
+        return new WorldSprite(texture, component.z);
     }
-    sync(gameObject: GameObject<SpriteRenderer>, object: WorldSprite) {
-        const spriteRenderer = gameObject.get(SpriteRenderer);
-        object.texture = this.assetManager.get(spriteRenderer.textureAlias);
-        object.addAlpha(spriteRenderer.opacity);
+    sync(gameObject: GameObject, component: SpriteRenderer, object: WorldSprite) {
+        object.texture = this.assetManager.get(component.textureAlias);
+        object.addAlpha(component.opacity);
     }
-    postTransform(gameObject: GameObject<SpriteRenderer>, object: WorldSprite) {
-        const spriteRenderer = gameObject.get(SpriteRenderer);
-        object.container().scale.x *= spriteRenderer.scale.x;
-        object.container().scale.y *= spriteRenderer.scale.y;
+    postTransform(gameObject: GameObject, component: SpriteRenderer, object: WorldSprite) {
+        object.container().scale.x *= component.scale.x;
+        object.container().scale.y *= component.scale.y;
     }
 }

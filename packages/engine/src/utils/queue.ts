@@ -18,6 +18,7 @@ export class BroadcastQueue<T> {
     }
 
     /** @internal */ get(pos: number): T { return this.#items[pos - this.#base]!; }
+    /** @internal */ getFrom(pos: number): T[] { return this.#items.slice(pos-this.#base); }
 
     /** @internal */ move(reader: BroadcastQueueReader<T>, from: number, to: number) {
         this.#leave(reader, from);
@@ -72,6 +73,15 @@ export class BroadcastQueueReader<T> {
         const item = this.#queue.get(this.#next);
         this.#queue.move(this, this.#next, ++this.#next);
         return item;
+    }
+
+    drain(): T[] {
+        const items = this.#queue.getFrom(this.#next);
+        if (items.length === 0) return items;
+        const from = this.#next;
+        this.#next += items.length;
+        this.#queue.move(this, from, this.#next);
+        return items;
     }
 
     close(): void { this.#queue.remove(this, this.#next); }

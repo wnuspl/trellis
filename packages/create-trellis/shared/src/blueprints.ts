@@ -1,7 +1,6 @@
 import { Behavior, Blueprint, Vector2, type BehaviorContext, type Transform } from "@wnuspl/trellis";
 import {
     CircleCollider,
-    Collider,
     CollisionEvent,
     PhysicsBody,
     SpriteRenderer,
@@ -30,7 +29,7 @@ export const Player = new Blueprint(
                 textureAlias: "bunny-idle-1.png",
                 scale: new Vector2(4,4)
             }))
-            .add(new Collider(new CircleCollider(32)))
+            .add(new CircleCollider(32))
             .add(new PhysicsBody({ gravityScale: 0 }))
             .attach(PlayerController)
     },
@@ -63,7 +62,7 @@ export const Watermelon = new Blueprint(
                 textureAlias: "watermelon.png",
                 scale: new Vector2(0.1,0.1)
             }))
-            .add(new Collider(new CircleCollider(32)));
+            .add(new CircleCollider(32));
 
         gameObject.attach(class extends Behavior {
             update(ctx: BehaviorContext) {

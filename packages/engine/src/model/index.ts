@@ -5,4 +5,3 @@ export { Scene, type BuildOrigin } from './scene.js';
 export { GameObject } from './game-object.js';
 export { Process, type ProcessConfig, type ProcessConstructor} from './process.js';
 export { Registry } from './registry.js';
-export * from './frame-changes.js';

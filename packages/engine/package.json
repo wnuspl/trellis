@@ -30,7 +30,8 @@
     "prepare": "npm run build",
     "dev": "npx tsc --watch",
     "test": "vitest",
-    "test:run": "vitest run"
+    "test:run": "vitest run",
+    "bench": "vitest bench --run"
   },
   "bin": {
     "file-server": "./bin/file-server.js"

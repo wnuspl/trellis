@@ -1,11 +1,10 @@
-import type {InstanceSystems} from "../instance/index.js";
-import {Registry} from "./registry.js";
+import type {InstanceSystems, SceneManager} from "../instance/index.js";
+import type {Registry} from "./registry.js";
 import type {InstanceContext} from "../instance/index.js";
-import {type ReadonlyScene, Scene} from "./scene.js";
+import type {ReadonlyScene, Scene} from "./scene.js";
 import type {InputSystem} from "../input/input-system.js";
-import {FrameEventStore, type ReadonlyFrameEventStore} from "../events.js";
-import type {ReadonlyFrameChanges} from "./frame-changes.js";
-import {FrameRequestStore, type ReadonlyFrameRequestStore} from "../requests.js";
+import type {FrameEventStore, ReadonlyFrameEventStore} from "../events.js";
+import type {FrameRequestStore, ReadonlyFrameRequestStore} from "../requests.js";
 import type {Camera} from "../pixijs/camera.js";
 
 export type ProcessConstructor<T extends Process = Process> =
@@ -18,7 +17,6 @@ export type ProcessContext = {
     scene: Scene;
     input: InputSystem;
     events: FrameEventStore;
-    changes: ReadonlyFrameChanges;
     requests: ReadonlyFrameRequestStore;
     camera: Camera;
 }
@@ -26,18 +24,20 @@ export type ProcessContext = {
 export abstract class Process {
     #systems: InstanceSystems;
     #registry: Registry;
-    constructor({systems, registry}: {systems: InstanceSystems, registry: Registry}) {
+    #sceneManager: SceneManager;
+    constructor({systems, registry, sceneManager}: {systems: InstanceSystems, registry: Registry, sceneManager: SceneManager}) {
         this.#systems = systems;
         this.#registry = registry;
+        this.#sceneManager = sceneManager;
     }
     get assetManager() {
         return this.#systems.assetManager;
     }
-    get application() {
-        return this.#systems.application;
+    get display() {
+        return this.#systems.display;
     }
     get sceneManager() {
-        return this.#systems.sceneManager;
+        return this.#sceneManager;
     }
     get registry() {
         return this.#registry;

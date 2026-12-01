@@ -1,12 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { BroadcastQueue, Queue } from "./queue.js";
 
-/** Read everything currently available to a reader. */
-function drain<T>(reader: { next(): T | undefined; isEmpty(): boolean }): T[] {
-    const out: T[] = [];
-    while (!reader.isEmpty()) out.push(reader.next()!);
-    return out;
-}
 
 describe("Queue", () => {
     it("returns undefined when empty", () => {
@@ -62,8 +56,8 @@ describe("BroadcastQueue", () => {
         const b = q.createReader();
         q.enqueue(1);
         q.enqueue(2);
-        expect(drain(a)).toEqual([1, 2]);
-        expect(drain(b)).toEqual([1, 2]);
+        expect(a.drain()).toEqual([1, 2]);
+        expect(b.drain()).toEqual([1, 2]);
     });
 
     it("reports empty and returns undefined without moving past the tail", () => {
@@ -84,11 +78,11 @@ describe("BroadcastQueue", () => {
         q.enqueue(1);
         q.enqueue(2);
         q.enqueue(3);
-        expect(drain(fast)).toEqual([1, 2, 3]);
+        expect(fast.drain()).toEqual([1, 2, 3]);
         expect(slow.next()).toBe(1);
         q.enqueue(4);
-        expect(drain(fast)).toEqual([4]);
-        expect(drain(slow)).toEqual([2, 3, 4]);
+        expect(fast.drain()).toEqual([4]);
+        expect(slow.drain()).toEqual([2, 3, 4]);
     });
 
     it("only shows a new reader items enqueued after it was created", () => {
@@ -97,8 +91,8 @@ describe("BroadcastQueue", () => {
         q.enqueue("before");
         const late = q.createReader();
         q.enqueue("after");
-        expect(drain(early)).toEqual(["before", "after"]);
-        expect(drain(late)).toEqual(["after"]);
+        expect(early.drain()).toEqual(["before", "after"]);
+        expect(late.drain()).toEqual(["after"]);
     });
 
     it("drops items enqueued while there are no readers", () => {
@@ -119,12 +113,12 @@ describe("BroadcastQueue", () => {
         q.enqueue(3);
         expect(q.base).toBe(0);
 
-        drain(a);
+        a.drain();
         expect(q.base).toBe(0); // b still needs everything
 
         b.next();
         expect(q.base).toBe(1);
-        drain(b);
+        b.drain();
         expect(q.base).toBe(3);
         expect(q.tail).toBe(3);
     });
@@ -138,7 +132,7 @@ describe("BroadcastQueue", () => {
         fast.next();
         fast.next();
         expect(q.base).toBe(0);
-        expect(drain(slow)).toEqual([0, 1, 2, 3, 4]);
+        expect(slow.drain()).toEqual([0, 1, 2, 3, 4]);
     });
 
     it("keeps reads correct across trimming", () => {
@@ -146,12 +140,12 @@ describe("BroadcastQueue", () => {
         const a = q.createReader();
         const b = q.createReader();
         for (let i = 0; i < 4; i++) q.enqueue(i);
-        drain(a);
+        a.drain();
         expect(b.next()).toBe(0);
         expect(b.next()).toBe(1);
         q.enqueue(4);
         expect(a.next()).toBe(4);
-        expect(drain(b)).toEqual([2, 3, 4]);
+        expect(b.drain()).toEqual([2, 3, 4]);
     });
 
     it("trims past a closed slow reader", () => {
@@ -160,12 +154,12 @@ describe("BroadcastQueue", () => {
         const fast = q.createReader();
         q.enqueue(1);
         q.enqueue(2);
-        drain(fast);
+        fast.drain();
         expect(q.base).toBe(0);
         slow.close();
         expect(q.base).toBe(2);
         q.enqueue(3);
-        expect(drain(fast)).toEqual([3]);
+        expect(fast.drain()).toEqual([3]);
     });
 
     it("clears the buffer when the last reader closes", () => {
@@ -192,4 +186,15 @@ describe("BroadcastQueue", () => {
         readers.forEach(r => r.close());
         expect(q.base).toBe(q.tail);
     });
+
+    it("drains properly", () => {
+        const q = new BroadcastQueue<number>();
+        const r = q.createReader();
+        q.enqueue(1);
+        q.enqueue(2);
+        q.enqueue(3);
+        q.enqueue(4);
+        expect(r.drain()).toStrictEqual([1,2,3,4]);
+        expect(r.next()).toBe(undefined);
+    })
 });

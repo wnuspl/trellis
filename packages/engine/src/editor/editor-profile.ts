@@ -50,7 +50,7 @@ export class EditorProfile extends Profile {
         scene.onInit(async (scene) => {
             await this.editorCtx.sceneLoader.load(scene, this.editorCtx.scenePath);
         })
-        instance.systems.sceneManager.setScene(this.editorCtx.scenePath);
+        instance.sceneManager.setScene(this.editorCtx.scenePath);
 
         // Editor-only console handle: `$.PlanetState.mass = 5` edits the selected object's component.
         const editorCtx = this.editorCtx;

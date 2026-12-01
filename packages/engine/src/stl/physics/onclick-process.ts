@@ -2,7 +2,7 @@ import {GameObject, Process} from "../../model/index.js";
 import type {InstanceContext} from "../../instance/index.js";
 import {FrameEvent} from "../../events.js";
 import type {MouseButton} from "../../input/input-system.js";
-import {BoxCollider, CircleCollider, Collider, ColliderShape} from "./collider-component.js";
+import {BoxWorldCollider, CircleWorldCollider, Collider} from "./collider-component.js";
 import {Transform} from "../../core/index.js";
 import type {BehaviorContext} from "../../model/behavior.js";
 
@@ -35,22 +35,21 @@ export class OnclickProcess extends Process {
 
         const gameObjects = ctx.scene.query([Collider]);
         for (const gameObject of gameObjects) {
-            const worldTransform = gameObject.worldTransform;
-            const colliderWorldShape = gameObject.get(Collider).shape.worldShape(worldTransform);
+            const worldCollider = gameObject.get(Collider).worldCollider(gameObject.worldTransform);
             const mouseWorldPosition = ctx.camera.toWorldPosition(
                 ctx.input.mouseScreenPosition()
             );
-            if (colliderWorldShape instanceof CircleCollider) {
-                const distance = worldTransform.worldPosition.minus(mouseWorldPosition).magnitude();
-                if (distance < colliderWorldShape.radius) {
+            if (worldCollider instanceof CircleWorldCollider) {
+                const distance = worldCollider.center.minus(mouseWorldPosition).magnitude();
+                if (distance < worldCollider.radius) {
                     for (const button of buttons) {
                         ctx.events.post(new OnclickEvent(gameObject, button));
                     }
                 }
             }
-            if (colliderWorldShape instanceof BoxCollider) {
-                const halfDim = colliderWorldShape.dim.scaled(0.5);
-                const relative = colliderWorldShape.toLocal(mouseWorldPosition.minus(worldTransform.worldPosition));
+            if (worldCollider instanceof BoxWorldCollider) {
+                const halfDim = worldCollider.dim.scaled(0.5);
+                const relative = worldCollider.toLocal(mouseWorldPosition.minus(worldCollider.center));
 
                 if (Math.abs(relative.x) < halfDim.x && Math.abs(relative.y) < halfDim.y) {
                     for (const button of buttons) {

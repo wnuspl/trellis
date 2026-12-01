@@ -6,7 +6,7 @@ import {Vector2} from "./vector2";
 describe("TrackedVector2", () => {
     it("records different x, y", async () => {
         const log = new ChangeLog<number>();
-        const tracker = log.createTracker();
+        const tracker = log.createTracker(0);
         const reader = log.createReader();
 
         const vec = TrackedVector2.fromVector2(new Vector2(5,5));
@@ -22,7 +22,7 @@ describe("TrackedVector2", () => {
     });
     it("doesn't record samee x, y", async () => {
         const log = new ChangeLog<number>();
-        const tracker = log.createTracker();
+        const tracker = log.createTracker(0);
         const reader = log.createReader();
 
         const vec = TrackedVector2.fromVector2(new Vector2(5,5));

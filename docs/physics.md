@@ -8,13 +8,13 @@
 import { BoxCollider, CircleCollider, Collider, PhysicsBody } from "@wnuspl/trellis/stl";
 
 gameObject
-    .add(new Collider(new CircleCollider(16)))
+    .add(new CircleCollider(16))
     .add(new PhysicsBody({ gravityScale: 1, restitution: 0.5 }));
 ```
 
 ### Collider
 
-The object's shape for collisions and clicks. Centered on the object. Boxes rotate with the object's `worldRotation`; circles don't need to.
+The object's shape for collisions and clicks. Add one of the shapes below as a component. Each extends the abstract `Collider`, so `get(Collider)` and `query([Collider])` find either. Centered on the object. Boxes rotate with the object's `worldRotation`; circles don't need to.
 
 | shape | size |
 |---|---|
@@ -49,7 +49,7 @@ Collisions are detected for **any** two colliders, but only resolved when both h
 
 ```ts
 export const Coin = new Blueprint((gameObject) => {
-    gameObject.add(new Collider(new CircleCollider(12)));
+    gameObject.add(new CircleCollider(12));
     gameObject.attach(CoinBehavior); // uses CollisionEvent.each to detect the player
 });
 ```

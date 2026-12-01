@@ -3,11 +3,12 @@ import type {ChangeTracker} from "../change-log.js";
 import type {GameObject} from "./game-object.js";
 import type {BroadcastQueueReader} from "../utils/queue.js";
 
-export interface ComponentConstructor<T extends Component = Component> {
-    new (...args: any[]): T;
+// `abstract new` so abstract base components (e.g. Collider) can be used to
+// get/query any of their concrete subclasses.
+export type ComponentConstructor<T extends Component = Component> = (abstract new (...args: any[]) => T) & {
     /** @deprecated Scene loading patches existing components with deserialize(). */
     from(data: object): Component
-}
+};
 
 export type ComponentChangeMetaData<T extends Component> = {component: T, gameObject: GameObject};
 export type ComponentChangeReader<T extends Component> = BroadcastQueueReader<ChangeTracker<ComponentChangeMetaData<T>>>;

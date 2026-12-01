@@ -4,12 +4,12 @@ import {Camera} from "./camera.js";
 import {Vector2} from "../utils/index.js";
 import type {Viewport} from "./viewport.js";
 import {DefaultViewport} from "../instance/instance-config.js";
+import type {Display, DisplayConfig} from "../instance/display.js";
 import {WorldObject} from "./world-object.js";
 
-export class PixiApplication {
+export class PixiApplication implements Display {
     #app: Application<Renderer> | null;
     #world: Container;
-    camera: Camera;
     backgroundColor: string = "#4e4e5e";
     viewport: Viewport = DefaultViewport;
     #isInitializing: boolean;
@@ -17,13 +17,14 @@ export class PixiApplication {
         this.#app = null;
         this.#world = new Container();
         this.#isInitializing = false;
-        this.camera = new Camera();
     }
-    async init(mount: HTMLElement) {
+    async init(mount: HTMLElement, config: DisplayConfig): Promise<void> {
         if (this.#app || this.#isInitializing) return;
 
         try {
             this.#isInitializing = true;
+            this.backgroundColor = config.backgroundColor;
+            this.viewport = config.viewport;
             this.#app = new Application();
             await this.#app.init({
                 background: this.backgroundColor,
@@ -40,23 +41,27 @@ export class PixiApplication {
             this.#isInitializing = false;
         }
     }
-    syncCamera() {
+    syncCamera(camera: Camera) {
         if (!this.#app || this.#isInitializing) return;
         const centerX = this.#app.screen.width / 2;
         const centerY = this.#app.screen.height / 2;
 
-        this.camera.baseScale = this.viewport.scale(
+        camera.baseScale = this.viewport.scale(
             this.#app.screen.width,
             this.#app.screen.height
         );
-        const resolution = this.viewport.resolution(this.camera.baseScale);
+        const resolution = this.viewport.resolution(camera.baseScale);
         if (this.#app.renderer.resolution !== resolution) {
             this.#app.renderer.resize(this.#app.screen.width, this.#app.screen.height, resolution);
         }
 
-        this.#world.x = centerX - this.camera.position.x * this.camera.zoom;
-        this.#world.y = centerY + this.camera.position.y * this.camera.zoom; // world space is y-up, render space is y-down
-        this.#world.scale = this.camera.zoom * this.camera.baseScale;
+        this.#world.x = centerX - camera.position.x * camera.zoom;
+        this.#world.y = centerY + camera.position.y * camera.zoom; // world space is y-up, render space is y-down
+        this.#world.scale = camera.zoom * camera.baseScale;
+    }
+
+    render(camera: Camera) {
+        this.syncCamera(camera);
     }
 
     onTick(callback: (deltaTime: number) => void) {
@@ -68,17 +73,17 @@ export class PixiApplication {
         this.#app.ticker.add((time) => callback(time.deltaTime));
     }
 
-    add(object: WorldObject | Container) {
+    add(object: WorldObject) {
         if (!this.#app || this.#isInitializing) {
             console.error("Pixi app is not initialized.");
             return;
         }
-        if (object instanceof WorldObject) {
-            this.#world.addChild(object.container());
-        } else {
-            this.#world.addChild(object);
-        }
 
+        this.#world.addChild(object.container());
+    }
+
+    remove(object: WorldObject) {
+        object.destroy();
     }
 
     destroy(): void {

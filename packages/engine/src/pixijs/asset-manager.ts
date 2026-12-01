@@ -1,4 +1,5 @@
 import {Assets, CanvasSource, Texture} from "pixi.js";
+import type {AssetEntry, AssetManager} from "../instance/index.js";
 
 /**
  * Powers of 2, so every mipmap level of a prescaled texture is still a
@@ -12,16 +13,15 @@ export type PrescaleFactor = 2 | 4 | 8 | 16;
  * - `alias`: the name to look it up by (default: the file name without folders).
  * - `prescale`: for pixel art that rotates. See {@link prescaleTexture}.
  */
-export type AssetEntry = string | {
-    src: string;
-    alias?: string;
+
+export type PixiAssetEntry = AssetEntry & {
     prescale?: PrescaleFactor;
 };
 
-export class PixiAssetManager {
+export class PixiAssetManager implements AssetManager {
     #textures = new Map<string, Texture>();
 
-    async load(entries: AssetEntry[]) {
+    async load(entries: PixiAssetEntry[]) {
         await Promise.all(entries.map(async (entry) => {
             const { src, alias = src.split("/").pop()!, prescale } =
                 typeof entry === "string" ? { src: entry } : entry;

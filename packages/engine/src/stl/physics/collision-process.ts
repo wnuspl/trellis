@@ -1,21 +1,17 @@
 import {Vector2} from "../../utils/index.js";
 import type {InstanceContext} from "../../instance/index.js";
 import {Transform} from "../../core/index.js";
-import {BoxCollider, CircleCollider, Collider, ColliderShape} from "./collider-component.js";
+import {BoxWorldCollider, CircleWorldCollider, Collider, WorldCollider} from "./collider-component.js";
 import {GameObject, Process} from "../../model/index.js";
 import {FrameEvent} from "../../events.js";
 import type {BehaviorContext} from "../../model/behavior.js";
-import type {WorldTransform} from "../../core/world-transform.js";
+import {PhysicsBody} from "./physics-body-component.js";
+import type {PhysicsContext} from "./physics-process.js";
 
 export type CollisionManifold = {
     isCollision: boolean;
     normal: Vector2;
     penetration: number;
-}
-
-type CollisionObject = {
-    colliderShape: ColliderShape;
-    worldTransform: WorldTransform;
 }
 
 export class CollisionEvent extends FrameEvent {
@@ -45,60 +41,56 @@ export class CollisionEvent extends FrameEvent {
 }
 
 export class CollisionProcess extends Process {
-    update(ctx: InstanceContext) {
-        const gameObjects = ctx.scene.query([Collider]);
-        for (let i=0; i<gameObjects.length; i++) {
-            const a = {
-                colliderShape: gameObjects[i]!.get(Collider).shape,
-                worldTransform: gameObjects[i]!.worldTransform
+    update(ctx: PhysicsContext) {
+        for (const gameObject of ctx.colliders) {
+            const node = ctx.gameObjectNodeMap.get(gameObject);
+            if (!node) {
+                console.error(`No node in bounding hierarchy for ${gameObject} (${gameObject.uuid})`);
+                continue;
             }
-            a.colliderShape = a.colliderShape.worldShape(a.worldTransform);
-            for (let j=0; j<i; j++) {
-                const b = {
-                    colliderShape: gameObjects[j]!.get(Collider).shape,
-                    worldTransform: gameObjects[j]!.worldTransform
-                }
-                b.colliderShape = b.colliderShape.worldShape(b.worldTransform);
-                const collision = CollisionProcess.detectCollision(a,b);
+            const dynamicCandidates = ctx.dynamicBoundingHierarchy.query(node.bounds);
+            const staticCandidates = ctx.staticBoundingHierarchy.query(node.bounds);
+            for (const { object } of [...dynamicCandidates, ...staticCandidates]) {
+                const candidate = object!.gameObject;
+                if (candidate.uuid.id <= gameObject.uuid.id) continue;
+                const collision = CollisionProcess.detectCollision(node.object!.worldCollider, object!.worldCollider);
                 if (collision.manifold.isCollision) {
                     if (collision.flipped) {
-                        ctx.events.post(new CollisionEvent(gameObjects[j]!, gameObjects[i]!, collision.manifold))
+                        ctx.events.post(new CollisionEvent(candidate, gameObject, collision.manifold))
                     } else {
-                        ctx.events.post(new CollisionEvent(gameObjects[i]!, gameObjects[j]!, collision.manifold))
+                        ctx.events.post(new CollisionEvent(gameObject, candidate, collision.manifold))
                     }
                 }
             }
         }
     }
-    static detectCollision(a: CollisionObject, b: CollisionObject): {manifold:CollisionManifold, flipped: boolean} {
+    static detectCollision(a: WorldCollider, b: WorldCollider): {manifold:CollisionManifold, flipped: boolean} {
         let manifold;
         let flipped = false;
-        if (a.colliderShape instanceof CircleCollider) {
-            if (b.colliderShape instanceof CircleCollider) {
+        if (a instanceof CircleWorldCollider) {
+            if (b instanceof CircleWorldCollider) {
                 manifold = CollisionProcess.CircleCircle(a,b);
             }
-            if (b.colliderShape instanceof BoxCollider) {
+            if (b instanceof BoxWorldCollider) {
                 manifold = CollisionProcess.CircleBox(a,b);
             }
         }
-        if (a.colliderShape instanceof BoxCollider) {
-            if (b.colliderShape instanceof CircleCollider) {
+        if (a instanceof BoxWorldCollider) {
+            if (b instanceof CircleWorldCollider) {
                 manifold = CollisionProcess.CircleBox(b,a);
                 flipped = true;
             }
-            if (b.colliderShape instanceof BoxCollider) {
+            if (b instanceof BoxWorldCollider) {
                 manifold = CollisionProcess.BoxBox(a,b);
             }
         }
         if (!manifold) throw new Error(
-            `Unsupported collider types: ${a.colliderShape?.constructor?.name} vs ${b.colliderShape?.constructor?.name}`
+            `Unsupported collider types: ${a.constructor.name} vs ${b.constructor.name}`
         );
         return {manifold, flipped};
     }
-    static CircleCircle(a: CollisionObject, b: CollisionObject) {
-        const circleA = <CircleCollider> a.colliderShape;
-        const circleB = <CircleCollider> b.colliderShape;
-        const diff = b.worldTransform.worldPosition.minus(a.worldTransform.worldPosition);
+    static CircleCircle(circleA: CircleWorldCollider, circleB: CircleWorldCollider) {
+        const diff = circleB.center.minus(circleA.center);
         const distance = diff.magnitude();
         const radiusSum = circleA.radius + circleB.radius;
         const isCollision = radiusSum > distance;
@@ -110,12 +102,9 @@ export class CollisionProcess extends Process {
             penetration
         };
     }
-    static CircleBox(a: CollisionObject, b: CollisionObject) {
-        const circle = a.colliderShape as CircleCollider;
-        const box = b.colliderShape as BoxCollider;
-
+    static CircleBox(circle: CircleWorldCollider, box: BoxWorldCollider) {
         // Work in the box's local frame, where it is axis-aligned and centered at the origin.
-        const center = box.toLocal(a.worldTransform.worldPosition.minus(b.worldTransform.worldPosition));
+        const center = box.toLocal(circle.center.minus(box.center));
         const half = box.dim.scaled(0.5);
 
         const closest = new Vector2(
@@ -160,15 +149,13 @@ export class CollisionProcess extends Process {
         };
     }
     /** Separating axis test on the 4 edge directions of two (possibly rotated) boxes. */
-    static BoxBox(a: CollisionObject, b: CollisionObject) {
-        const boxA = a.colliderShape as BoxCollider;
-        const boxB = b.colliderShape as BoxCollider;
+    static BoxBox(boxA: BoxWorldCollider, boxB: BoxWorldCollider) {
         const halfA = boxA.dim.scaled(0.5);
         const halfB = boxB.dim.scaled(0.5);
         const [ax, ay] = boxA.axes();
         const [bx, by] = boxB.axes();
 
-        const diff = b.worldTransform.worldPosition.minus(a.worldTransform.worldPosition);
+        const diff = boxB.center.minus(boxA.center);
 
         let penetration = Infinity;
         let normal = new Vector2(0, 0);

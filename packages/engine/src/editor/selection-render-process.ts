@@ -1,8 +1,9 @@
 import {GameObject, Process, type ProcessConfig} from "../model/index.js";
 import type {EditorContext} from "./editor-context.js";
 import type {InstanceContext} from "../instance/index.js";
-import {BoxCollider, CircleCollider, Collider} from "../stl/index.js";
+import {BoxWorldCollider, CircleWorldCollider, Collider} from "../stl/index.js";
 import {WorldGraphics} from "../pixijs/index.js";
+import {Vector2} from "../utils/index.js";
 
 export class SelectionRenderProcess extends Process {
     editorCtx: EditorContext;
@@ -20,11 +21,11 @@ export class SelectionRenderProcess extends Process {
         if (this.editorCtx.showScreenSize) {
             const graphics = new WorldGraphics();
             graphics.addRect({
-                size: this.application.viewport.size,
+                size: new Vector2(0,0), //TODO
                 stroke: { color: "#ffffff" }
             });
-            graphics.position = this.application.camera.position;
-            this.application.add(graphics.container());
+            graphics.position = ctx.camera.position;
+            this.display.add(graphics);
             this.graphics.push(graphics);
         }
     }
@@ -33,22 +34,22 @@ export class SelectionRenderProcess extends Process {
         if (!collider) return null;
         const worldTransform = gameObject.worldTransform;
         const graphics = new WorldGraphics();
-        const colliderWorldShape = collider.shape.worldShape(worldTransform);
-        if (colliderWorldShape instanceof BoxCollider) {
+        const worldCollider = collider.worldCollider(worldTransform);
+        if (worldCollider instanceof BoxWorldCollider) {
             graphics.addRect({
-                size: colliderWorldShape.dim,
+                size: worldCollider.dim,
                 stroke: { color: "#00ff00" }
             });
-        } else if (colliderWorldShape instanceof CircleCollider) {
+        } else if (worldCollider instanceof CircleWorldCollider) {
             graphics.addCircle({
-                radius: colliderWorldShape.radius,
+                radius: worldCollider.radius,
                 stroke: { color: "#ff0000" }
             });
         }
-        this.application.add(graphics.container());
+        this.display.add(graphics);
         graphics.position = worldTransform.worldPosition;
-        graphics.rotation = colliderWorldShape instanceof BoxCollider
-            ? colliderWorldShape.rotation
+        graphics.rotation = worldCollider instanceof BoxWorldCollider
+            ? worldCollider.rotation
             : worldTransform.worldRotation;
         return graphics;
     }

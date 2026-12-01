@@ -1,6 +1,6 @@
 import type {GameObject} from "./game-object.js";
 import type {Registry} from "./registry.js";
-import type {ComponentConstructor} from "./component.js";
+import {Component, type ComponentConstructor} from "./component.js";
 import type {Transform} from "../core/transform.js";
 import type {WorldTransform} from "../core/world-transform.js";
 import {type Blueprint, PATH_SEPARATOR} from "./blueprint.js";
@@ -17,107 +17,102 @@ export type BuildOrigin = {
 
 const EMPTY_SET: Set<GameObject> = new Set();
 
-export class Scene {
-    #initialized: boolean = false;
-    #registry: Registry;
-    #root: GameObject | null = null;
-    #children: Map<GameObject, Set<GameObject>> | null = null;
-    #parents: Map<GameObject, GameObject> | null = null;
-    #gameObjects: Set<GameObject> | null = null;
-    #origins: Map<GameObject, BuildOrigin> | null = null;
+/** Everything a scene holds between init() and destroy(). */
+type SceneState = {
+    root: GameObject;
+    children: Map<GameObject, Set<GameObject>>;
+    parents: Map<GameObject, GameObject>;
+    gameObjects: Set<GameObject>;
+    origins: Map<GameObject, BuildOrigin>;
     /** Instance root -> (joined path -> object), for resolvePath. */
-    #instances: Map<GameObject, Map<string, GameObject>> | null = null;
+    instances: Map<GameObject, Map<string, GameObject>>;
+};
+
+export class Scene {
+    #registry: Registry;
+    #state: SceneState | null = null;
     #initCallback: (scene: Scene) => void | Promise<void> = () => {};
     constructor(registry: Registry) {
         this.#registry = registry;
     }
-    assertInitialized(): asserts this is this & {
-        get #root(): string;
-        get #children(): any[];
-        get #parents(): any[];
-        get #gameObjects(): any[];
-        get #origins(): any[];
-        get #instances(): any[];
-    } {
-        if (!(this.#initialized && this.#root && this.#children && this.#parents && this.#gameObjects && this.#origins && this.#instances)) {
-            throw new Error("Scene not initialized");
-        }
+    /** The scene's state; throws if the scene isn't initialized. */
+    get #s(): SceneState {
+        if (!this.#state) throw new Error("Scene not initialized");
+        return this.#state;
     }
     destroyGameObject(gameObject: GameObject) {
-        this.assertInitialized();
-        if (!this.#gameObjects.has(gameObject)) return;
-        const children = this.#children.get(gameObject);
+        const s = this.#s;
+        if (!s.gameObjects.has(gameObject)) return;
+        const children = s.children.get(gameObject);
         if (children) {
             for (const child of Array.from(children)) {
                 this.destroyGameObject(child);
             }
         }
-        this.#children.delete(gameObject);
-        const parent = this.#parents.get(gameObject);
-        if (parent) this.#children.get(parent)?.delete(gameObject);
-        this.#parents.delete(gameObject);
-        const origin = this.#origins.get(gameObject);
+        s.children.delete(gameObject);
+        const parent = s.parents.get(gameObject);
+        if (parent) s.children.get(parent)?.delete(gameObject);
+        s.parents.delete(gameObject);
+        const origin = s.origins.get(gameObject);
         if (origin) {
-            this.#instances.get(origin.instanceRoot)?.delete(origin.path.join(PATH_SEPARATOR));
-            if (origin.instanceRoot === gameObject) this.#instances.delete(gameObject);
-            this.#origins.delete(gameObject);
+            s.instances.get(origin.instanceRoot)?.delete(origin.path.join(PATH_SEPARATOR));
+            if (origin.instanceRoot === gameObject) s.instances.delete(gameObject);
+            s.origins.delete(gameObject);
         }
-        this.#gameObjects.delete(gameObject);
+        s.gameObjects.delete(gameObject);
         this.#registry.destroyGameObject(gameObject);
     }
-    createGameObject(parent: GameObject = this.#root!) {
-        this.assertInitialized();
+    createGameObject(parent?: GameObject) {
+        const s = this.#s;
+        parent ??= s.root;
         const gameObject = this.#registry.createGameObject();
-        this.#gameObjects.add(gameObject);
-        this.#parents.set(gameObject, parent);
-        const children = this.#children.get(parent);
+        s.gameObjects.add(gameObject);
+        s.parents.set(gameObject, parent);
+        const children = s.children.get(parent);
         if (!children) {
-            this.#children.set(parent, new Set([gameObject]));
+            s.children.set(parent, new Set([gameObject]));
         } else {
             children.add(gameObject);
         }
         return gameObject;
     }
     getChildren(parent: GameObject) {
-        this.assertInitialized();
-        return this.#children!.get(parent) ?? EMPTY_SET;
+        return this.#s.children.get(parent) ?? EMPTY_SET;
     }
     query<const R extends readonly ComponentConstructor[]>(typeArray: R) {
-        this.assertInitialized();
-        return this.#registry.query(typeArray, this.#gameObjects);
+        return this.#registry.query(typeArray, this.#s.gameObjects);
+    }
+    queryComponent<T extends Component>(type: ComponentConstructor<T>) {
+        return this.#registry.queryComponent(type, this.#s.gameObjects);
     }
     getParent(gameObject: GameObject): GameObject | null {
-        this.assertInitialized();
-        return this.#parents.get(gameObject) ?? null;
+        return this.#s.parents.get(gameObject) ?? null;
     }
     /** How this object was built, or undefined if it wasn't built from a blueprint. */
     getOrigin(gameObject: GameObject): BuildOrigin | undefined {
-        this.assertInitialized();
-        return this.#origins.get(gameObject);
+        return this.#s.origins.get(gameObject);
     }
     /**
      * Finds an object inside a blueprint instance by its child path, e.g.
      * "body/wheel" or ["body", "wheel"]. "" or [] is the instance root itself.
      */
     resolvePath(instanceRoot: GameObject, path: string | readonly string[]): GameObject | undefined {
-        this.assertInitialized();
         const key = typeof path === "string" ? path : path.join(PATH_SEPARATOR);
-        return this.#instances.get(instanceRoot)?.get(key);
+        return this.#s.instances.get(instanceRoot)?.get(key);
     }
     /** Builds a blueprint and its children. Each call creates a new instance. */
-    build(blueprint: Blueprint, parent: GameObject = this.#root!) {
-        this.assertInitialized();
-        return this.#buildNode(blueprint, parent, null, []);
+    build(blueprint: Blueprint, parent?: GameObject) {
+        return this.#buildNode(blueprint, parent ?? this.#s.root, null, []);
     }
     #buildNode(blueprint: Blueprint, parent: GameObject, instanceRoot: GameObject | null, path: string[]): GameObject {
-        this.assertInitialized();
+        const s = this.#s;
         const gameObject = this.createGameObject(parent);
         const root = instanceRoot ?? gameObject;
-        this.#origins.set(gameObject, { blueprint, instanceRoot: root, path });
-        let index = this.#instances.get(root);
+        s.origins.set(gameObject, { blueprint, instanceRoot: root, path });
+        let index = s.instances.get(root);
         if (!index) {
             index = new Map();
-            this.#instances.set(root, index);
+            s.instances.set(root, index);
         }
         index.set(path.join(PATH_SEPARATOR), gameObject);
 
@@ -128,37 +123,32 @@ export class Scene {
         return gameObject;
     }
     destroy() {
-        if (!this.#initialized) return;
-
-        for (const gameObject of this.#gameObjects ?? []) {
+        const s = this.#state;
+        if (!s) return;
+        for (const gameObject of s.gameObjects) {
             this.#registry.destroyGameObject(gameObject);
         }
-        if (this.#root) this.#registry.destroyGameObject(this.#root);
-        this.#gameObjects = null;
-        this.#children = null;
-        this.#parents = null;
-        this.#origins = null;
-        this.#instances = null;
-        this.#root = null;
-        this.#initialized = false;
+        this.#registry.destroyGameObject(s.root);
+        this.#state = null;
     }
     onInit(callback: (scene: Scene) => void | Promise<void>) {
         this.#initCallback = callback;
     }
     async init() {
-        if (this.#initialized) return;
-        this.#root = this.#registry.createGameObject();
-        this.#gameObjects = new Set();
-        this.#children = new Map();
-        this.#parents = new Map();
-        this.#origins = new Map();
-        this.#instances = new Map();
-        // Mark initialized before running the callback so it can build into the scene.
-        this.#initialized = true;
+        if (this.#state) return;
+        // Set before running the callback so it can build into the scene.
+        this.#state = {
+            root: this.#registry.createGameObject(),
+            gameObjects: new Set(),
+            children: new Map(),
+            parents: new Map(),
+            origins: new Map(),
+            instances: new Map(),
+        };
         await this.#initCallback(this);
     }
     get root() {
-        return this.#root;
+        return this.#state?.root ?? null;
     }
 }
 

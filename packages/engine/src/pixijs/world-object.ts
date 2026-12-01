@@ -1,6 +1,5 @@
 import type {Container} from "pixi.js";
 import {Vector2} from "../utils/index.js";
-import {Transform} from "../core/index.js";
 import type {WorldTransform} from "../core/world-transform.js";
 
 /**
