@@ -25,14 +25,14 @@ export class Instance {
     ) {
         this.config = config;
         this.#registry = new Registry();
-        this.#sceneManager = new SceneManager();
+        const defaultScene = new Scene(this.#registry);
+        this.#sceneManager = new SceneManager(defaultScene);
         this.#systems = {
             display: systems.display ?? new PixiApplication(),
             assetManager: systems.assetManager ?? new PixiAssetManager(),
             frameClock: systems.frameClock ?? new RafClock()
         };
-        this.sceneManager.registerScene("default", new Scene(this.registry));
-        this.sceneManager.setScene("default")
+        this.sceneManager.registerScene("default", defaultScene);
         this.#context = {
             dt: 0,
             rawDt: 0,
@@ -73,6 +73,8 @@ export class Instance {
             backgroundColor: this.config.backgroundColor,
             viewport: this.config.viewport,
         });
+        // Don't run the first frame until the requested starting scene is live.
+        await this.sceneManager.ready;
         this.systems.frameClock.start((dt) => this.step(dt));
     }
     step(dt: number) {

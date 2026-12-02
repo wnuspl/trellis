@@ -1,4 +1,4 @@
-import {Component, GameObject, Process} from "../model/index.js";
+import {Component, GameObject, Process, type Scene} from "../model/index.js";
 import type {InstanceContext} from "../instance/index.js";
 import { Transform } from "./transform.js";
 import {Vector2} from "../utils/index.js";
@@ -45,6 +45,16 @@ export class TransformProcess extends Process {
             TransformProcess.applyParentTransform(child.transform, child.worldTransform, worldTransform);
             this.recurseTransform(child.worldTransform, ctx.scene.getChildren(child), ctx);
         }
+    }
+
+    static computeAll(scene: Scene) {
+        const root = scene.root;
+        if (!root) return;
+        const visit = (go: GameObject, parent: WorldTransform | undefined) => {
+            TransformProcess.applyParentTransform(go.transform, go.worldTransform, parent);
+            for (const child of scene.getChildren(go)) visit(child, go.worldTransform);
+        };
+        visit(root, undefined);
     }
 
     static applyParentTransform(childTransform: Transform, childWorldTransform: WorldTransform, parentWorldTransform: WorldTransform | undefined) {

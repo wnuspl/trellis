@@ -11,8 +11,8 @@ export class BroadcastQueue<T> {
         this.#items.push(item);
     }
 
-    createReader(): BroadcastQueueReader<T> {
-        const reader = new BroadcastQueueReader(this, this.tail); // only sees new items
+    createReader(filter?: (item: T) => boolean): BroadcastQueueReader<T> {
+        const reader = new BroadcastQueueReader(this, this.tail, filter); // only sees new items
         this.#join(reader, this.tail);
         return reader;
     }
@@ -56,10 +56,12 @@ export class BroadcastQueue<T> {
 export class BroadcastQueueReader<T> {
     #queue: BroadcastQueue<T>;
     #next: number;
+    #filter: ((item: T) => boolean) | undefined;
 
-    constructor(queue: BroadcastQueue<T>, start: number) {
+    constructor(queue: BroadcastQueue<T>, start: number, filter?: (item: T) => boolean) {
         this.#queue = queue;
         this.#next = start;
+        this.#filter = filter;
     }
 
     isEmpty(): boolean { return this.#next >= this.#queue.tail; }
@@ -69,10 +71,12 @@ export class BroadcastQueueReader<T> {
     }
 
     next(): T | undefined {
-        if (this.isEmpty()) return undefined;
-        const item = this.#queue.get(this.#next);
-        this.#queue.move(this, this.#next, ++this.#next);
-        return item;
+        while (!this.isEmpty()) {
+            const item = this.#queue.get(this.#next);
+            this.#queue.move(this, this.#next, ++this.#next);
+            if (!this.#filter || this.#filter(item)) return item;
+        }
+        return undefined;
     }
 
     drain(): T[] {
@@ -81,7 +85,7 @@ export class BroadcastQueueReader<T> {
         const from = this.#next;
         this.#next += items.length;
         this.#queue.move(this, from, this.#next);
-        return items;
+        return this.#filter ? items.filter(this.#filter) : items;
     }
 
     close(): void { this.#queue.remove(this, this.#next); }

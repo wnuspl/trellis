@@ -1,4 +1,4 @@
-import {BroadcastQueue, BroadcastQueueReader} from "./utils/queue.js";
+import {BroadcastQueue} from "./utils/queue.js";
 
 
 export class ChangeLog<T> extends BroadcastQueue<ChangeTracker<T>> {
@@ -50,7 +50,7 @@ export class ChangeTracker<T> {
     get lastPosition() {
         return this.#lastPosition;
     }
-    modifiedSince(reader: BroadcastQueueReader<ChangeTracker<T>>) {
+    modifiedSince(reader: { readonly nextPosition: number }) {
         const readUpTo = reader.nextPosition-1;
         return readUpTo < this.#lastPosition;
     }

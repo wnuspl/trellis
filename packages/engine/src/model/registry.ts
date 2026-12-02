@@ -96,7 +96,7 @@ export class Registry {
             console.error(`Component ${type} does not exist or is not registered.`);
             return;
         }
-        return log.createReader() as ComponentChangeReader<T>;
+        return log.createReader(({data}) => this.isAlive(data.gameObject)) as unknown as ComponentChangeReader<T>;
     }
     createGameObjectReader() {
         return this.#gameObjectLog.createReader();

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {Registry} from "./registry";
 import {Transform} from "../core/transform";
 import {Component} from "./component";
+import {Vector2} from "../utils/index.js";
 
 describe("registry change logs", () => {
     it("reports created and destroyed game objects", () => {
@@ -99,5 +100,41 @@ describe("registry change logs", () => {
         const a = registry.createGameObject().add(new FancyTransform());
         expect(a.get(Transform)).toBe(a.transform);
         expect(a.get(Transform)).not.toBe(a.get(FancyTransform));
+    });
+    it("component change readers skip changes for destroyed objects", () => {
+        const registry = new Registry();
+        registry.registerComponent(Transform);
+        const reader = registry.createChangeReader(Transform)!;
+        const kept = registry.createGameObject();
+        const gone = registry.createGameObject();
+        kept.transform.position = new Vector2(1, 0);
+        gone.transform.position = new Vector2(2, 0);
+        registry.destroyGameObject(gone);
+
+        const seen = reader.drain().map(({data}) => data.gameObject);
+        expect(seen).toContain(kept);
+        expect(seen).not.toContain(gone);
+        expect(reader.isEmpty()).toBe(true);
+    });
+
+    it("next() skips changes for destroyed objects", () => {
+        const registry = new Registry();
+        registry.registerComponent(Transform);
+        const reader = registry.createChangeReader(Transform)!;
+        const gone = registry.createGameObject();
+        const kept = registry.createGameObject();
+        registry.destroyGameObject(gone);
+
+        expect(reader.next()?.data.gameObject).toBe(kept);
+        expect(reader.next()).toBeUndefined();
+        expect(reader.isEmpty()).toBe(true);
+    });
+
+    it("the game-object reader still reports destroyed objects", () => {
+        const registry = new Registry();
+        const reader = registry.createGameObjectReader();
+        const go = registry.createGameObject();
+        registry.destroyGameObject(go);
+        expect(reader.drain().some(({data}) => data === go && !data.isAlive())).toBe(true);
     });
 });

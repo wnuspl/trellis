@@ -24,7 +24,7 @@ export class Component {
         return this.#tracker;
     }
 
-    modifiedSince(reader: ComponentChangeReader<Component>) {
+    modifiedSince(reader: { readonly nextPosition: number }) {
         return this.#tracker.modifiedSince(reader);
     }
     /**

@@ -145,10 +145,19 @@ export class Scene {
             origins: new Map(),
             instances: new Map(),
         };
-        await this.#initCallback(this);
+        return this.#initCallback(this);
     }
     get root() {
         return this.#state?.root ?? null;
+    }
+    /**
+     * Shallow copy: shares this scene's registry and onInit callback.
+     * The copy always starts uninitialized; this scene's state (if any) is not copied.
+     */
+    copy(): Scene {
+        const scene = new Scene(this.#registry);
+        scene.#initCallback = this.#initCallback;
+        return scene;
     }
 }
 
