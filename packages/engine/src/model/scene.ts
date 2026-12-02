@@ -163,6 +163,7 @@ export class Scene {
 
 export type ReadonlyScene = {
     query<const R extends readonly ComponentConstructor[]>(typeArray: R): GameObject<Transform | WorldTransform | InstanceType<R[number]>>[];
+    queryComponent<T extends Component>(type: ComponentConstructor<T>): { gameObject: GameObject, component: T }[];
     getChildren(parent: GameObject): Set<GameObject>;
     getParent(gameObject: GameObject): GameObject | null;
     getOrigin(gameObject: GameObject): BuildOrigin | undefined;
