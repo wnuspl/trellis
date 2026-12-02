@@ -22,7 +22,9 @@ export class TransformProcess extends Process {
 
     checkChildren(node: GameObject, ctx: InstanceContext) {
         const dirty = new Set<GameObject>();
-        for (const { data } of this.reader.drain()) dirty.add(data.gameObject);
+        for (const change of this.reader.drain()) {
+            if (change.kind !== "removed") dirty.add(change.data.gameObject);
+        }
 
         for (const go of dirty) {
             const parent = ctx.scene.getParent(go)

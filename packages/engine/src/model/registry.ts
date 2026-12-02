@@ -1,7 +1,7 @@
 import { GameObject } from "./game-object.js";
 import type { Transform } from "../core/transform.js";
 import {Component, type ComponentChangeMetaData, type ComponentChangeReader, type ComponentConstructor} from "./component.js";
-import {ChangeLog, type ChangeTracker} from "../change-log.js";
+import {ChangeLog, ChangeTracker} from "../change-log.js";
 import type {BroadcastQueueReader} from "../utils/queue.js";
 import type {WorldTransform} from "../core/world-transform.js";
 
@@ -35,33 +35,38 @@ export class Registry {
     destroyGameObject(gameObject: GameObject) {
         if (!this.#gameObjects.delete(gameObject)) return;
         for (const storage of this.#storage.values()) {
+            storage.get(gameObject)?.tracker.record("removed");
             storage.delete(gameObject);
         }
         gameObject.tracker.record();
     }
     registerComponent(...typeArray: ComponentConstructor[]) {
         for (const type of typeArray) {
-            if (!this.#storage.has(type)) {
-                this.#storage.set(type, new Map());
-                this.#changeLog.set(type, new ChangeLog());
-
-                // code magic
-                for (let t = type; t != Component; t = Object.getPrototypeOf(t)) {
-                    let parent = this.#subtypes.get(t);
-                    if (!parent) this.#subtypes.set(t, parent = new Set());
-                    parent.add(type);
+            for (let t = type; t != Component; t = Object.getPrototypeOf(t)) {
+                if (!this.#storage.has(t)) {
+                    this.#storage.set(t, new Map());
+                    this.#changeLog.set(t, new ChangeLog());
                 }
+                let family = this.#subtypes.get(t);
+                if (!family) this.#subtypes.set(t, family = new Set());
+                family.add(type);
             }
         }
     }
     addComponent(gameObject: GameObject, component: Component) {
         const type = component.constructor as ComponentConstructor;
         this.registerComponent(type);
-        const storage = this.#storage.get(type)!;
-        const log = this.#changeLog.get(type)!;
-        storage.set(gameObject, component);
-        component._assignTracker(log.createTracker({component, gameObject}));
-        component.tracker.record();
+        this.#storage.get(type)!.set(gameObject, component);
+        const logs = [];
+        for (let t = type; t != Component; t = Object.getPrototypeOf(t)) logs.push(this.#changeLog.get(t)!);
+        component._assignTracker(new ChangeTracker(logs, {component, gameObject}));
+        component.tracker.record("added");
+    }
+    removeComponent(gameObject: GameObject, type: ComponentConstructor) {
+        const component = this.getComponent(gameObject, type);
+        if (!component) return;
+        this.#storage.get(component.constructor as ComponentConstructor)!.delete(gameObject);
+        component.tracker.record("removed");
     }
     // Matches `type` or any registered subclass of it, like query() does.
     // An exact match wins over a subclass.
@@ -96,7 +101,7 @@ export class Registry {
             console.error(`Component ${type} does not exist or is not registered.`);
             return;
         }
-        return log.createReader(({data}) => this.isAlive(data.gameObject)) as unknown as ComponentChangeReader<T>;
+        return log.createReader() as unknown as ComponentChangeReader<T>;
     }
     createGameObjectReader() {
         return this.#gameObjectLog.createReader();

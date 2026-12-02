@@ -101,33 +101,38 @@ describe("registry change logs", () => {
         expect(a.get(Transform)).toBe(a.transform);
         expect(a.get(Transform)).not.toBe(a.get(FancyTransform));
     });
-    it("component change readers skip changes for destroyed objects", () => {
+    it("base type readers see subclass changes", () => {
+        class FancyTransform extends Transform {}
         const registry = new Registry();
         registry.registerComponent(Transform);
         const reader = registry.createChangeReader(Transform)!;
-        const kept = registry.createGameObject();
-        const gone = registry.createGameObject();
-        kept.transform.position = new Vector2(1, 0);
-        gone.transform.position = new Vector2(2, 0);
-        registry.destroyGameObject(gone);
-
-        const seen = reader.drain().map(({data}) => data.gameObject);
-        expect(seen).toContain(kept);
-        expect(seen).not.toContain(gone);
-        expect(reader.isEmpty()).toBe(true);
+        const fancy = new FancyTransform();
+        registry.createGameObject().add(fancy);
+        reader.drain();
+        fancy.rotation = 1;
+        expect(fancy.modifiedSince(reader)).toBe(true);
+        expect(reader.next()?.data.component).toBe(fancy);
     });
 
-    it("next() skips changes for destroyed objects", () => {
+    it("destroying a game object marks its components removed", () => {
         const registry = new Registry();
         registry.registerComponent(Transform);
         const reader = registry.createChangeReader(Transform)!;
-        const gone = registry.createGameObject();
-        const kept = registry.createGameObject();
-        registry.destroyGameObject(gone);
+        const go = registry.createGameObject();
+        go.transform.position = new Vector2(1, 0);
+        registry.destroyGameObject(go);
+        expect(reader.drain().map(c => c.kind)).toEqual(["removed"]);
+    });
 
-        expect(reader.next()?.data.gameObject).toBe(kept);
-        expect(reader.next()).toBeUndefined();
-        expect(reader.isEmpty()).toBe(true);
+    it("remove() marks the component removed", () => {
+        class Tag extends Component {}
+        const registry = new Registry();
+        registry.registerComponent(Tag);
+        const reader = registry.createChangeReader(Tag)!;
+        const go = registry.createGameObject().add(new Tag());
+        go.remove(Tag);
+        expect(go.has(Tag)).toBe(false);
+        expect(reader.drain().map(c => c.kind)).toEqual(["removed"]);
     });
 
     it("the game-object reader still reports destroyed objects", () => {

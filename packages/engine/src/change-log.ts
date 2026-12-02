@@ -1,11 +1,12 @@
 import {BroadcastQueue} from "./utils/queue.js";
 
+export type ChangeKind = "added" | "modified" | "removed";
 
 export class ChangeLog<T> extends BroadcastQueue<ChangeTracker<T>> {
     furthest: number = -1;
 
     createTracker(data: T) {
-        return new ChangeTracker(this, data);
+        return new ChangeTracker([this], data);
     }
 
     /** Records a one-off event carrying `data`, e.g. a created or destroyed game object. */
@@ -27,31 +28,34 @@ export class ChangeLog<T> extends BroadcastQueue<ChangeTracker<T>> {
     }
 
     enqueue(item: ChangeTracker<T>) {
-        if (this.furthest >= item.lastPosition) {
+        if (this.furthest >= item.lastPositionIn(this)) {
             super.enqueue(item);
         }
     }
 }
 
 export class ChangeTracker<T> {
-    #log: ChangeLog<T>;
-    #lastPosition: number = -1;
+    #positions: Map<ChangeLog<T>, number>;
+    kind: ChangeKind = "added";
     readonly data: T;
-    constructor(log: ChangeLog<T>, data: T) {
-        this.#log = log;
+    constructor(logs: ChangeLog<T>[], data: T) {
+        this.#positions = new Map(logs.map(log => [log, -1]));
         this.data = data;
     }
-    record() {
-        const tail = this.#log.tail;
-        this.#log.enqueue(this);
-        // Only move when actually enqueued; a skipped duplicate keeps pointing at its own unread entry.
-        if (this.#log.tail > tail) this.#lastPosition = this.#log.tail-1;
+    record(kind: ChangeKind = "modified") {
+        if (this.kind === "removed") return;
+        this.kind = kind;
+        for (const log of this.#positions.keys()) {
+            const tail = log.tail;
+            log.enqueue(this);
+            // Only move when actually enqueued; a skipped duplicate keeps pointing at its own unread entry.
+            if (log.tail > tail) this.#positions.set(log, log.tail - 1);
+        }
     }
-    get lastPosition() {
-        return this.#lastPosition;
+    lastPositionIn(log: ChangeLog<T>) {
+        return this.#positions.get(log) ?? -1;
     }
-    modifiedSince(reader: { readonly nextPosition: number }) {
-        const readUpTo = reader.nextPosition-1;
-        return readUpTo < this.#lastPosition;
+    modifiedSince(reader: { readonly nextPosition: number, readonly queue: object }) {
+        return reader.nextPosition - 1 < this.lastPositionIn(reader.queue as ChangeLog<T>);
     }
 }

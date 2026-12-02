@@ -45,6 +45,10 @@ export class GameObject<in C extends Component = Transform | WorldTransform> {
     has<T extends Component>(type: ComponentConstructor<T>): boolean {
         return this.#registry.hasComponent(this as GameObject<any>, type);
     }
+    remove(type: ComponentConstructor): this {
+        this.#registry.removeComponent(this as GameObject<any>, type);
+        return this;
+    }
     /**
      * Narrows the type to include T, throwing if the object doesn't have it.
      * Use where the component set was lost, e.g. `onInit` callbacks or query results:

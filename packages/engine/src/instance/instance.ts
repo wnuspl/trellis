@@ -97,6 +97,9 @@ export class Instance {
         this.#processes.set(type, process);
     }
     #updateGlobal(dt: number) {
+        if (this.#context.scene !== this.sceneManager.current) {
+            this.#context.requests.clear();
+        }
         this.#context = {
             ...this.#context,
             rawDt: dt,
