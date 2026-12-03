@@ -1,5 +1,5 @@
 import type {GameObject} from "./game-object.js";
-import type {Registry} from "./registry.js";
+import type {QueryResultType, Registry} from "./registry.js";
 import {Component, type ComponentConstructor} from "./component.js";
 import type {Transform} from "../core/transform.js";
 import type {WorldTransform} from "../core/world-transform.js";
@@ -162,7 +162,7 @@ export class Scene {
 }
 
 export type ReadonlyScene = {
-    query<const R extends readonly ComponentConstructor[]>(typeArray: R): GameObject<Transform | WorldTransform | InstanceType<R[number]>>[];
+    query<const R extends readonly ComponentConstructor[]>(typeArray: R): GameObject<QueryResultType<R>>[];
     queryComponent<T extends Component>(type: ComponentConstructor<T>): { gameObject: GameObject, component: T }[];
     getChildren(parent: GameObject): Set<GameObject>;
     getParent(gameObject: GameObject): GameObject | null;

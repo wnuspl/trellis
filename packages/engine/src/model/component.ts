@@ -57,3 +57,12 @@ export class Component {
         return new Component();
     }
 }
+
+export type Implied<T> = T extends Tag<infer I> ? I : never;
+export type Expand<C, Seen = never> = C | ExpandImplied<C, Seen>;
+export type ExpandImplied<C, Seen> = [Exclude<C, Seen>] extends [never] ? never
+    : Expand<Implied<Exclude<C, Seen>>, Seen | C>;
+
+export abstract class Tag<I extends Component = never> extends Component {
+    declare readonly __implies: I;
+}

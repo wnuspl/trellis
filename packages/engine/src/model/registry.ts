@@ -1,6 +1,12 @@
 import { GameObject } from "./game-object.js";
 import type { Transform } from "../core/transform.js";
-import {Component, type ComponentChangeMetaData, type ComponentChangeReader, type ComponentConstructor} from "./component.js";
+import {
+    Component,
+    type ComponentChangeMetaData,
+    type ComponentChangeReader,
+    type ComponentConstructor,
+    type Implied
+} from "./component.js";
 import {ChangeLog, ChangeTracker} from "../change-log.js";
 import type {BroadcastQueueReader} from "../utils/queue.js";
 import type {WorldTransform} from "../core/world-transform.js";
@@ -8,6 +14,8 @@ import type {WorldTransform} from "../core/world-transform.js";
 export type GameObjectChangeReader = BroadcastQueueReader<ChangeTracker<GameObject>>;
 
 type ComponentStorage = Map<GameObject, Component>;
+
+export type QueryResultType<R extends readonly ComponentConstructor[]> = Transform | WorldTransform | InstanceType<R[number]>;
 
 export class Registry {
     #storage: Map<ComponentConstructor, ComponentStorage>;
@@ -107,7 +115,8 @@ export class Registry {
         return this.#gameObjectLog.createReader();
     }
 
-    query<const R extends readonly ComponentConstructor[]>(typeArray: R, pool?: Set<GameObject>): GameObject<Transform | WorldTransform | InstanceType<R[number]>>[] {
+
+    query<const R extends readonly ComponentConstructor[]>(typeArray: R, pool?: Set<GameObject>): GameObject<QueryResultType<R>>[] {
         if (!pool) pool = this.#gameObjects;
         if (typeArray.length == 0) {
             return Array.from(pool) as GameObject<any>[];

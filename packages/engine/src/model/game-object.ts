@@ -3,7 +3,7 @@ import {
     Component,
     type ComponentChangeMetaData,
     type ComponentChangeReader,
-    type ComponentConstructor
+    type ComponentConstructor, type Expand
 } from "./component.js"
 import type { Registry } from "./registry.js";
 import {Behavior, type BehaviorConstructor} from "./behavior.js";
@@ -17,7 +17,11 @@ import type {BroadcastQueueReader} from "../utils/queue.js";
  * C is the set of components this object is known to have. `in` makes an object
  * with more components usable anywhere one with fewer is expected.
  */
-export class GameObject<in C extends Component = Transform | WorldTransform> {
+
+
+export type BaseComponents = Transform | WorldTransform
+
+export class GameObjectBase<in C extends Component = BaseComponents> {
     #uuid: Uuid;
     #registry: Registry;
     #behaviors: Map<BehaviorConstructor<any,any>, Behavior<any>>;
@@ -64,17 +68,17 @@ export class GameObject<in C extends Component = Transform | WorldTransform> {
     attach<T extends Behavior<N>, N extends Component>(
         this: GameObject<NoInfer<N>>,
         type: new (go: GameObject<N>) => T
-    ): T;
+    ): GameObjectBase<C>;
     attach<T extends Behavior<N>, N extends Component, TConfig>(
         this: GameObject<NoInfer<N>>,
         type: new (go: GameObject<N>, config: TConfig) => T,
         config: TConfig
-    ): T;
-    attach(type: any, config?: any): Behavior<any> {
+    ): GameObjectBase<C>
+    attach(type: any, config?: any): GameObjectBase<C> {
         const existing = this.#behaviors.get(type);
         if (existing) {
             console.error(`Tried to add behavior ${type.name} multiple times to Game Object ${this.uuid.id}`);
-            return existing;
+            return this;
         }
         for (const required of type.requires) {
             if (!this.get(required)) {
@@ -83,7 +87,7 @@ export class GameObject<in C extends Component = Transform | WorldTransform> {
         }
         const behavior = new type(this, config);
         this.#behaviors.set(type, behavior);
-        return behavior;
+        return this;
     }
     _assignTracker(tracker: ChangeTracker<GameObject>) {
         this.#tracker = tracker;
@@ -110,3 +114,5 @@ export class GameObject<in C extends Component = Transform | WorldTransform> {
         return this.#behaviors.values();
     }
 }
+
+export class GameObject<C extends Component = BaseComponents> extends GameObjectBase<Expand<C>> {}

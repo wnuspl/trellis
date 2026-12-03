@@ -1,4 +1,4 @@
-export { Component, type ComponentConstructor } from './component.js';
+export { Tag, Component, type ComponentConstructor } from './component.js';
 export { type Serialized } from './serialization.js';
 export { Blueprint, type BlueprintChildren } from './blueprint.js';
 export { Scene, type BuildOrigin } from './scene.js';
