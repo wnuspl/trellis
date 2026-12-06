@@ -11,7 +11,7 @@
     "preview": "vite preview"
   },
   "dependencies": {
-    "@wnuspl/trellis": "^0.3.0"
+    "@wnuspl/trellis": "^0.4.0"
   },
   "devDependencies": {
     "@types/node": "^26.6.6",
