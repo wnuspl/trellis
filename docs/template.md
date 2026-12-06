@@ -11,13 +11,13 @@ my-game/
 ├── src/
 │   ├── index.ts       platform setup (differs per template)
 │   ├── game.ts        game setup (the same in every template)
-│   └── blueprints.ts  the bunny, the watermelon and their behaviors
+│   └── ball.ts  the bunny, the watermelon and their behaviors
 └── index.html
 ```
 
 | file | what to do with it |
 |---|---|
-| `src/blueprints.ts` | Where most of your game goes: blueprints, components and behaviors |
+| `src/ball.ts` | Where most of your game goes: blueprints, components and behaviors |
 | `src/game.ts` | Register blueprints with the scene loader, add scenes, change the profile |
 | `src/index.ts` | Usually leave alone. It tells the game how to read files and where the assets are |
 | `assets/` | Drop images in. A file's name is its texture alias: `assets/coin.png` is `"coin.png"` |
@@ -52,7 +52,7 @@ This adds coins to the sample game. Touching one picks it up and adds to a score
 
 **1. Add the art.** Put a `coin.png` in `assets/`. Its texture alias is `"coin.png"`.
 
-**2. Tag the player** so a coin can tell the bunny apart from a watermelon. In `src/blueprints.ts`:
+**2. Tag the player** so a coin can tell the bunny apart from a watermelon. In `src/ball.ts`:
 
 ```ts
 import { Component } from "@wnuspl/trellis";
@@ -62,7 +62,7 @@ export class PlayerTag extends Component {}
 
 Then add `.add(new PlayerTag())` to the chain in the `Player` blueprint.
 
-**3. Make the coin.** Also in `src/blueprints.ts`:
+**3. Make the coin.** Also in `src/ball.ts`:
 
 ```ts
 import { Behavior, Blueprint, DestroyRequest, Vector2, type BehaviorContext } from "@wnuspl/trellis";

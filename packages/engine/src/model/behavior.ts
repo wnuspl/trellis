@@ -40,6 +40,6 @@ export abstract class Behavior<C extends Component = Transform> {
         this.#initialized = true;
         this.init(ctx);
     }
-    update(ctx: BehaviorContext): void {}
     init(ctx: BehaviorContext): void {}
+    update(ctx: BehaviorContext): void {}
 }

@@ -8,7 +8,7 @@ import {type Blueprint, PATH_SEPARATOR} from "./blueprint.js";
 /** Where a game object came from when it was built from a blueprint. */
 export type BuildOrigin = {
     /** The blueprint that built this object (for a child, the child's blueprint). */
-    readonly blueprint: Blueprint;
+    readonly blueprint: Blueprint<any>;
     /** The object the outermost build() call created. Equal to the object itself for that object. */
     readonly instanceRoot: GameObject;
     /** Child keys from the instance root to this object. Empty for the instance root. */
@@ -101,10 +101,10 @@ export class Scene {
         return this.#s.instances.get(instanceRoot)?.get(key);
     }
     /** Builds a blueprint and its children. Each call creates a new instance. */
-    build(blueprint: Blueprint, parent?: GameObject) {
+    build<C extends Component>(blueprint: Blueprint<C>, parent?: GameObject): GameObject<C> {
         return this.#buildNode(blueprint, parent ?? this.#s.root, null, []);
     }
-    #buildNode(blueprint: Blueprint, parent: GameObject, instanceRoot: GameObject | null, path: string[]): GameObject {
+    #buildNode<C extends Component>(blueprint: Blueprint<C>, parent: GameObject, instanceRoot: GameObject | null, path: string[]): GameObject<C> {
         const s = this.#s;
         const gameObject = this.createGameObject(parent);
         const root = instanceRoot ?? gameObject;
@@ -120,7 +120,7 @@ export class Scene {
         for (const [key, childBlueprint] of blueprint.childEntries()) {
             this.#buildNode(childBlueprint, gameObject, root, [...path, key]);
         }
-        return gameObject;
+        return gameObject as GameObject<any>;
     }
     destroy() {
         const s = this.#state;

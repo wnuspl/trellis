@@ -48,6 +48,7 @@ Access bounding hierarchies through physics context
 - audio
 - properly synced scene loading
 - auto texture choosing
+- editor has html side bar (parses scene hierarchy and components)
 - make behaviors accept gameobject who have subtypes versions of required components
 
 ## editor

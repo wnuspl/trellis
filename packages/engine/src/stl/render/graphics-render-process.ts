@@ -1,5 +1,5 @@
-import {WorldGraphics, WorldSprite} from "../../pixijs/index.js";
-import  {type GameObject} from "../../model/index.js";
+import {WorldGraphics} from "../../pixijs/index.js";
+import {type GameObject} from "../../model/index.js";
 import {RenderProcess} from "./render-process.js";
 import {GraphicsRenderer} from "./graphics-renderer-component.js";
 
@@ -8,18 +8,11 @@ export class GraphicsRenderProcess extends RenderProcess<GraphicsRenderer, World
     render(gameObject: GameObject, component: GraphicsRenderer): WorldGraphics {
         return new WorldGraphics();
     }
+    // Cheap when little changed: WorldGraphics compares per-shape versions and
+    // only redraws or moves the shapes that changed. Opacity never redraws.
     sync(gameObject: GameObject, component: GraphicsRenderer, object: WorldGraphics) {
-        object.clear();
         object.pixelSize = component.pixelSize;
         object.addAlpha(component.opacity);
-        for (const shape of component.shapes) {
-            switch (shape.type) {
-                case "circle": object.addCircle(shape); break;
-                case "line": object.addLine(shape); break;
-                case "polygon": object.addPolygon(shape); break;
-                case "rect": object.addRect(shape); break;
-            }
-        }
-        object.endDraw();
+        object.update(component.shapes);
     }
 }

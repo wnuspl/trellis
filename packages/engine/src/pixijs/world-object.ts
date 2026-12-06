@@ -12,14 +12,13 @@ export abstract class WorldObject<T extends Container = Container> {
         this.displayObject = displayObject;
     }
     set position(position: Vector2) {
-        const renderPosition = new Vector2(position.x, -position.y);
-        this.displayObject.position = renderPosition;
+        this.displayObject.position.set(position.x, -position.y);
     }
     set rotation(rotation: number) {
         this.displayObject.rotation = rotation;
     }
     set scale(scale: Vector2) {
-        this.displayObject.scale = scale;
+        this.displayObject.scale.set(scale.x, scale.y);
     }
     applyWorldTransform(transform: WorldTransform) {
         this.position = transform.worldPosition;
